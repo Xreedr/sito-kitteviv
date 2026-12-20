@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// Da incollare nella console Firebase: Firestore Database > Regole > Pubblica.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(name) {
+      return request.auth != null
+        && request.auth.token.email == name + '@mystreamkitteviv.firebaseapp.com';
+    }
+
+    // Ognuno vede e modifica solo i propri dati.
+    match /history/{name} { allow read, write: if isOwner(name); }
+    match /playlists/{name} { allow read, write: if isOwner(name); }
+
+    // Tutto il resto è chiuso, compresa la vecchia raccolta "users" con le password.
+  }
+}

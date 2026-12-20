@@ -1,89 +1,49 @@
-# 🎬 MyStream — Guida alla configurazione
+# Kitteviv: guida
 
-## File del sito
-- `index.html`  → pagina di login
-- `home.html`   → catalogo principale
-- `watch.html`  → player video
+Sito statico: HTML, CSS e JavaScript, senza niente da compilare.
+Per pubblicarlo si carica tutta la cartella (comprese css, js e img).
+Per provarlo sul computer serve un piccolo server, per esempio:
+  python -m http.server 8000
+e poi http://localhost:8000. Aprire i file con un doppio clic non funziona.
 
----
+## Pagine
+- index.html   login
+- home.html    catalogo, ricerca, generi, liste e scheda dei titoli
+- watch.html   player
 
-## 1. Ottieni la chiave TMDB (gratuita)
+## Codice (cartella js)
+- index.js, home.js, watch.js   una per pagina
+- store.js     progressi, "Continua a guardare" e liste
+- cloud.js     collegamento a Firebase (accesso e dati)
+- session.js   chi ha fatto l'accesso
+- tmdb.js      dati e immagini dei titoli (qui c'è la chiave TMDB, una sola)
+- i18n.js      tutti i testi, in 5 lingue
+- ui.js        pulsanti, icone, riga dei progressi
+- brand.js     il disegno del gatto
+Colori e caratteri si cambiano in cima a css/base.css.
 
-1. Vai su https://www.themoviedb.org/
-2. Registrati (gratis)
-3. Vai su Impostazioni → API → Richiedi chiave API
-4. Copia la tua **API Key (v3 auth)**
+## Utenti
+Stanno in Firebase Authentication (https://console.firebase.google.com,
+progetto mystreamkitteviv, Authentication > Utenti).
+- Per aggiungerne uno: "Aggiungi utente". L'email è
+  nomeutente@mystreamkitteviv.firebaseapp.com, tutto minuscolo.
+  Password di almeno 6 caratteri. Nel sito si scrive solo "nomeutente".
+  Per usarne una più corta, nella console aggiungi "-kitteviv" in fondo
+  (abc diventa abc-kitteviv): nel sito si scrive solo "abc".
+  Una password corta o uguale al nome è facile da indovinare.
+- Per cambiare una password: elimina l'utente e ricrealo con la stessa email.
+  Cronologia e liste restano, perché sono legate al nome.
 
----
+## Come funziona "Continua a guardare"
+- Mentre guardi, il minuto si salva ogni 5 secondi sul dispositivo e
+  circa ogni 30 secondi su Firestore, così lo ritrovi anche altrove.
+- Riaprendo il titolo il video riparte da lì, 3 secondi prima.
+- Arrivato ai titoli di coda l'episodio risulta visto e si passa al prossimo.
+  Un film finito, o l'ultimo episodio uscito, sparisce dalla riga.
+- Se i dispositivi hanno dati diversi vince il più recente.
+- Funziona con VixSrc. Le fonti 2 e 3 non comunicano il minuto:
+  con quelle si salva solo il titolo e l'episodio.
 
-## 2. Inserisci la chiave TMDB
-
-Apri **`home.html`** e **`watch.html`** e cerca questa riga (presente in entrambi i file):
-
-```javascript
-const TMDB_KEY = 'TUA_CHIAVE_TMDB_QUI';
-```
-
-Sostituisci `TUA_CHIAVE_TMDB_QUI` con la tua chiave reale. Esempio:
-
-```javascript
-const TMDB_KEY = 'abc123def456...';
-```
-
----
-
-## 3. Modifica username e password degli utenti
-
-Apri **`index.html`** e trova questa sezione:
-
-```javascript
-const USERS = {
-  "alice":   "pass123",
-  "marco":   "pass456",
-  "giulia":  "pass789",
-  ...
-};
-```
-
-Cambia username e password a piacere. Ci sono già 10 account predefiniti.
-
----
-
-## 4. Carica sul server
-
-Copia i 3 file nella cartella pubblica del tuo server:
-```
-index.html
-home.html
-watch.html
-```
-
-Non serve nessun backend, PHP, database o configurazione speciale.
-Il sito funziona con qualsiasi server che serva file statici.
-
----
-
-## Come funziona il "Riprendi a guardare"
-
-- Ogni utente ha la propria cronologia separata, salvata nel browser (localStorage).
-- La cronologia è legata all'username con cui si fa login.
-- Se si usa lo stesso dispositivo con utenti diversi, le cronologie rimangono separate.
-- La cronologia si cancella se si svuota la cache del browser.
-
----
-
-## Note sulla sicurezza
-
-⚠️ Le password sono nel codice sorgente JavaScript, quindi **visibili** a chi apre "Ispeziona elemento".
-Per un gruppo di 10 amici fidati va benissimo. Se vuoi sicurezza vera servirebbero un backend.
-
----
-
-## Fonti video disponibili
-
-Il player offre 3 fonti selezionabili:
-1. **VixSrc** — vixsrc.to (principale)
-2. **Fonte 2** — vidsrc.to
-3. **Fonte 3** — smashystream
-
-Se una fonte non funziona, prova le altre.
+## Sicurezza
+Le password le custodisce Firebase e nessuno può leggerle, nemmeno tu.
+firestore.rules lascia a ognuno solo i propri dati: va pubblicato nella console.

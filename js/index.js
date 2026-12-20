@@ -1,106 +1,52 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+// Login: nome utente e password li controlla Firebase Authentication.
+import { restoreSession, startSession, pageAfterLogin } from './session.js';
+import { t, getLang } from './i18n.js';
+import { login } from './cloud.js';
+import { brandMark } from './ui.js';
 
-const firebaseConfig = {
-  apiKey: "AIzaSyAhqo2VEhtM4WMYtRSWaDj542aaFvv0Xp8",
-  authDomain: "mystreamkitteviv.firebaseapp.com",
-  projectId: "mystreamkitteviv",
-  storageBucket: "mystreamkitteviv.firebasestorage.app",
-  messagingSenderId: "1088703261672",
-  appId: "1:1088703261672:web:cb2b0ddbda6eb235ba125d"
+if (restoreSession()) location.replace(pageAfterLogin());
+
+const el = id => document.getElementById(id);
+const user = el('user'), password = el('password'), error = el('error'), enter = el('enter'), reveal = el('reveal');
+
+const texts = {
+  title: 'login_title', intro: 'login_intro', 'user-label': 'username', 'password-label': 'password',
+  'remember-label': 'remember', enter: 'enter', private: 'private_site', reveal: 'show_password',
 };
-const fbApp = initializeApp(firebaseConfig);
-const db = getFirestore(fbApp);
+for (const [id, name] of Object.entries(texts)) el(id).textContent = t(name);
+document.documentElement.lang = getLang().slice(0, 2);
+document.title = `${t('login_title')} – Kitteviv`;
+el('sign').append(brandMark());
 
-// ── Multilang login page ──
-const INDEX_LABELS = {
-  en: { title:'Sign In', welcome:'Welcome back', username:'Username', password:'Password', enter:'Sign In →', remember:'Remember me on this device', error:'Incorrect username or password.', note:'Private site — members only.', tagline:'Private access · By invitation only', loading:'Signing in...' },
-  it: { title:'Accedi', welcome:'Bentornato/a', username:'Username', password:'Password', enter:'Entra →', remember:'Ricordami su questo dispositivo', error:'Username o password non corretti.', note:'Sito privato — accesso riservato.', tagline:'Accesso privato · Solo su invito', loading:'Accesso in corso...' },
-  fr: { title:'Connexion', welcome:'Content de vous revoir', username:'Utilisateur', password:'Mot de passe', enter:'Connexion →', remember:'Se souvenir de moi', error:'Identifiants incorrects.', note:'Site privé — accès réservé.', tagline:'Accès privé · Sur invitation', loading:'Connexion...' },
-  es: { title:'Iniciar sesión', welcome:'Bienvenido/a', username:'Usuario', password:'Contraseña', enter:'Entrar →', remember:'Recordarme en este dispositivo', error:'Usuario o contraseña incorrectos.', note:'Sitio privado — acceso restringido.', tagline:'Acceso privado · Solo por invitación', loading:'Entrando...' },
-  de: { title:'Anmelden', welcome:'Willkommen zurück', username:'Benutzername', password:'Passwort', enter:'Einloggen →', remember:'Auf diesem Gerät merken', error:'Falscher Benutzername oder Passwort.', note:'Private Seite — nur für Mitglieder.', tagline:'Privater Zugang · Nur auf Einladung', loading:'Anmelden...' },
-};
+reveal.addEventListener('click', () => {
+  const hidden = password.type === 'password';
+  password.type = hidden ? 'text' : 'password';
+  reveal.textContent = t(hidden ? 'hide_password' : 'show_password');
+});
 
-const lang = (navigator.language || 'en').split('-')[0];
-const l = INDEX_LABELS[lang] || INDEX_LABELS['en'];
-
-function applyLoginLang() {
-  document.title = 'Kitteviv — ' + l.title;
-  document.querySelector('.tagline').textContent = l.tagline;
-  document.querySelector('.card h2').textContent = l.welcome;
-  document.querySelectorAll('.field label')[0].textContent = l.username;
-  document.querySelectorAll('.field label')[1].textContent = l.password;
-  document.querySelector('.btn').textContent = l.enter;
-  const rl = document.getElementById('remember-label');
-  if (rl) rl.textContent = l.remember;
-  document.getElementById('err').textContent = l.error;
-  document.querySelector('.note').textContent = l.note;
-  document.querySelector('#u').placeholder = l.username.toLowerCase();
-}
-applyLoginLang();
-
-async function doLogin() {
-  const u = (document.getElementById('u').value || '').trim().toLowerCase();
-  const p = document.getElementById('p').value;
-  const err = document.getElementById('err');
-  const btn = document.querySelector('.btn');
-  const remember = document.getElementById('remember').checked;
-
-  if (!u || !p) {
-    err.style.display = 'block';
-    err.style.animation = 'none';
-    void err.offsetWidth;
-    err.style.animation = 'shake 0.4s ease';
+el('login').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = user.value.trim().toLowerCase();
+  error.textContent = '';
+  if (!name || !password.value) {
+    error.textContent = t('login_empty');
+    (name ? password : user).focus();
     return;
   }
-
-  // Show loading state
-  btn.textContent = l.loading || 'Loading...';
-  btn.disabled = true;
-  err.style.display = 'none';
-
+  enter.disabled = true;
+  enter.textContent = t('entering');
   try {
-    const snap = await getDoc(doc(db, 'users', u));
-    if (snap.exists() && snap.data().password === p) {
-      sessionStorage.setItem('ms_user', u);
-      sessionStorage.setItem('ms_auth', '1');
-      if (remember) {
-        localStorage.setItem('ms_remember_user', u);
-        localStorage.setItem('ms_remember_auth', '1');
-      } else {
-        localStorage.removeItem('ms_remember_user');
-        localStorage.removeItem('ms_remember_auth');
-      }
-      window.location.href = 'home.html';
-    } else {
-      err.style.display = 'block';
-      err.style.animation = 'none';
-      void err.offsetWidth;
-      err.style.animation = 'shake 0.4s ease';
-      document.getElementById('p').value = '';
-      document.getElementById('p').focus();
-      btn.textContent = l.enter;
-      btn.disabled = false;
+    if (await login(name, password.value, el('remember').checked)) {
+      startSession(name, el('remember').checked);
+      location.href = pageAfterLogin();
+      return;
     }
-  } catch(e) {
-    console.error('Login error:', e);
-    err.textContent = 'Connection error. Try again.';
-    err.style.display = 'block';
-    btn.textContent = l.enter;
-    btn.disabled = false;
+    error.textContent = t('login_wrong');
+    password.select();
+  } catch (problem) {
+    console.error('Login:', problem);
+    error.textContent = t(problem.code === 'auth/too-many-requests' ? 'login_too_many' : 'login_offline');
   }
-}
-
-// Expose to global scope (needed for onclick in HTML)
-window.doLogin = doLogin;
-
-document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
-
-// Already logged in?
-if (sessionStorage.getItem('ms_auth') === '1') {
-  location.href = 'home.html';
-} else if (localStorage.getItem('ms_remember_auth') === '1') {
-  sessionStorage.setItem('ms_auth', '1');
-  sessionStorage.setItem('ms_user', localStorage.getItem('ms_remember_user'));
-  location.href = 'home.html';
-}
+  enter.disabled = false;
+  enter.textContent = t('enter');
+});

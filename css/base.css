@@ -1,0 +1,146 @@
+/* Colori, caratteri e componenti comuni a tutte le pagine. */
+:root {
+  --vino: #280c12;        /* sfondo: sala con le luci spente */
+  --vino-fondo: #1c070c;
+  --velluto: #3c161f;     /* superfici */
+  --velluto-chiaro: #57242f;
+  --panna: #f8e9dd;       /* testo e azione principale */
+  --panna-spenta: #cdafa6;
+  --rosso: #e3201f;       /* solo il gatto e la sua riga */
+  --rosso-logo: #cc1418;
+  --occhio: #f6c644;      /* occhio di gatto: focus e voto */
+
+  --titoli: 'Dela Gothic One', 'Arial Black', sans-serif;
+  --testo: 'Gabarito', system-ui, sans-serif;
+  --lato: clamp(16px, 4vw, 56px);
+  --bar: 72px;
+}
+
+@property --p { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+body {
+  min-height: 100dvh;
+  background: var(--vino);
+  color: var(--panna);
+  font: 400 1rem/1.5 var(--testo);
+  -webkit-font-smoothing: antialiased;
+}
+img, svg, iframe { display: block; }
+img { max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+button { background: none; border: 0; }
+ul { list-style: none; }
+h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: 1.12; text-wrap: balance; }
+[hidden] { display: none !important; }
+
+:focus-visible { outline: 3px solid var(--occhio); outline-offset: 3px; }
+
+.icon { width: 20px; height: 20px; flex: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Marchio: la K è il gatto */
+.brand { display: inline-flex; align-items: flex-end; font: 400 1.5rem/1 var(--titoli); letter-spacing: -0.02em; }
+.brand-k { height: 1.12em; width: auto; color: var(--rosso); margin: 0 -0.06em 0.02em 0; }
+
+/* Pulsanti */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 48px; padding: 10px 22px;
+  border-radius: 10px;
+  font-weight: 600; font-size: 1.0625rem; line-height: 1.2;
+  transition: background-color .15s;
+}
+.btn-main { background: var(--panna); color: var(--vino); }
+.btn-main:hover { background: #fff; }
+.btn-soft { background: rgb(248 233 221 / .14); }
+.btn-soft:hover { background: rgb(248 233 221 / .24); }
+.btn:disabled { opacity: .6; cursor: progress; }
+
+.round {
+  display: inline-grid; place-items: center; flex: none;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: rgb(28 7 12 / .78); color: var(--panna);
+  transition: background-color .15s;
+}
+.round:hover { background: var(--velluto-chiaro); }
+
+/* La riga: si riempie fino al punto in cui ti sei fermato, e lì c'è il gatto */
+.tail {
+  --h: 4px; --cat: 15px;
+  position: relative; display: block;
+  height: var(--h); border-radius: 99px;
+  background: rgb(248 233 221 / .3);
+}
+.tail-done { position: absolute; inset: 0 auto 0 0; width: var(--p); border-radius: inherit; background: var(--rosso); }
+.tail-cat {
+  position: absolute; bottom: calc(var(--h) - 1px);
+  left: max(calc(var(--cat) * 1.3625), var(--p));
+  height: var(--cat); width: auto; color: var(--rosso);
+  transform: translateX(-100%);
+}
+.tail-medium { --h: 5px; --cat: 26px; }
+.tail-large { --h: 7px; --cat: 48px; }
+.tail-empty .tail-cat { display: none; }
+.tail-walk { animation: cammina 1.3s cubic-bezier(.25, .7, .2, 1) .25s backwards; }
+@keyframes cammina { from { --p: 0%; } }
+
+/* Campi */
+.field { display: grid; gap: 8px; }
+.input, .select {
+  min-height: 48px; width: 100%; padding: 10px 14px;
+  background: var(--velluto); border: 2px solid transparent; border-radius: 10px;
+}
+.input::placeholder { color: var(--panna-spenta); opacity: 1; }
+.input:focus, .select:focus { outline: none; border-color: var(--occhio); }
+.select {
+  width: auto; appearance: none; padding-right: 42px;
+  background: var(--velluto) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f8e9dd' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 20px;
+}
+.select option { background: var(--velluto); color: var(--panna); }
+
+/* Avvisi e messaggi */
+.toast {
+  position: fixed; z-index: 90; left: 50%; bottom: 32px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 18px;
+  width: max-content; max-width: calc(100vw - 32px); padding: 14px 20px;
+  background: var(--panna); color: var(--vino); border-radius: 10px; font-weight: 500;
+  box-shadow: 0 12px 40px rgb(0 0 0 / .45);
+}
+.toast button { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 4px; }
+.message { display: grid; gap: 16px; justify-items: start; padding: 24px 0; max-width: 52ch; color: var(--panna-spenta); }
+
+.meta { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--panna-spenta); }
+.meta-rating { color: var(--occhio); font-weight: 600; }
+.meta-age { padding: 0 6px; border: 1.5px solid currentColor; border-radius: 4px; font-size: .875rem; line-height: 1.45; align-self: center; }
+
+/* Episodi: nella scheda e accanto al player */
+.ep-list { display: grid; gap: 4px; }
+.ep { display: flex; align-items: center; border-radius: 10px; }
+.ep:hover { background: rgb(248 233 221 / .07); }
+.ep-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 8px; border-radius: 10px; }
+.ep-still { position: relative; flex: none; width: 128px; aspect-ratio: 16 / 9; border-radius: 6px; background: var(--velluto-chiaro); }
+.ep-still img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.ep-still .tail { position: absolute; inset: auto 6px 6px; }
+.ep-text { min-width: 0; display: grid; gap: 2px; }
+.ep-name { font-weight: 500; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ep-note { font-size: .9375rem; color: var(--panna-spenta); }
+.ep-current { background: var(--velluto); }
+.ep-current .ep-name { font-weight: 700; }
+.ep-future { opacity: .6; }
+.ep-seen { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: 4px; border-radius: 50%; color: rgb(248 233 221 / .35); }
+.ep-seen:hover { background: rgb(248 233 221 / .12); color: var(--panna); }
+.ep-seen.is-seen { color: var(--occhio); }
+
+@media (max-width: 760px) {
+  :root { --bar: 64px; }
+  .tail-large { --h: 6px; --cat: 36px; }
+  .ep-still { width: 108px; }
+  .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

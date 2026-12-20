@@ -1,0 +1,130 @@
+import { currentUser } from './session.js';
+
+export const LANGS = { 'it-IT': 'Italiano', 'en-US': 'English', 'fr-FR': 'Français', 'es-ES': 'Español', 'de-DE': 'Deutsch' };
+const ORDER = Object.keys(LANGS);
+
+const langKey = () => `ms_${currentUser()}_lang`;
+export const browserLang = () => ORDER.find(l => l.slice(0, 2) === (navigator.language || '').slice(0, 2)) || 'it-IT';
+export const getLang = () => localStorage.getItem(langKey()) || browserLang();
+export const setLang = lang => localStorage.setItem(langKey(), lang);
+
+// Ogni voce: [italiano, inglese, francese, spagnolo, tedesco]
+const TEXT = {
+  // Login
+  login_title: ['Accedi', 'Sign in', 'Connexion', 'Iniciar sesión', 'Anmelden'],
+  login_intro: ['Entra e riparti da dove eri rimasto.', 'Sign in and pick up where you left off.', 'Connectez-vous et reprenez là où vous étiez.', 'Entra y sigue donde lo dejaste.', 'Anmelden und dort weiterschauen, wo du warst.'],
+  username: ['Nome utente', 'Username', 'Identifiant', 'Usuario', 'Benutzername'],
+  password: ['Password', 'Password', 'Mot de passe', 'Contraseña', 'Passwort'],
+  show_password: ['Mostra', 'Show', 'Afficher', 'Mostrar', 'Zeigen'],
+  hide_password: ['Nascondi', 'Hide', 'Masquer', 'Ocultar', 'Verbergen'],
+  remember: ['Ricordami su questo dispositivo', 'Remember me on this device', 'Se souvenir de moi sur cet appareil', 'Recordarme en este dispositivo', 'Auf diesem Gerät merken'],
+  enter: ['Accedi', 'Sign in', 'Se connecter', 'Entrar', 'Anmelden'],
+  entering: ['Accesso in corso', 'Signing in', 'Connexion en cours', 'Entrando', 'Anmeldung läuft'],
+  login_empty: ['Scrivi nome utente e password.', 'Enter your username and password.', 'Saisissez l’identifiant et le mot de passe.', 'Escribe usuario y contraseña.', 'Benutzername und Passwort eingeben.'],
+  login_wrong: ['Nome utente o password non corretti. Controlla e riprova.', 'Wrong username or password. Check them and try again.', 'Identifiant ou mot de passe incorrect. Vérifiez et réessayez.', 'Usuario o contraseña incorrectos. Revísalos e inténtalo de nuevo.', 'Benutzername oder Passwort falsch. Bitte prüfen und erneut versuchen.'],
+  login_offline: ['Il server non risponde. Controlla la connessione e riprova.', 'The server isn’t responding. Check your connection and try again.', 'Le serveur ne répond pas. Vérifiez la connexion et réessayez.', 'El servidor no responde. Revisa la conexión e inténtalo de nuevo.', 'Der Server antwortet nicht. Verbindung prüfen und erneut versuchen.'],
+  login_too_many: ['Troppi tentativi. Aspetta qualche minuto e riprova.', 'Too many attempts. Wait a few minutes and try again.', 'Trop de tentatives. Attendez quelques minutes et réessayez.', 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.', 'Zu viele Versuche. Warte ein paar Minuten und versuche es erneut.'],
+  private_site: ['Sito privato: l’accesso te lo dà chi lo gestisce.', 'Private site: ask the owner for access.', 'Site privé : demandez l’accès au gérant.', 'Sitio privado: pide acceso a quien lo gestiona.', 'Private Seite: Zugang gibt es beim Betreiber.'],
+
+  // Navigazione
+  home: ['Home', 'Home', 'Accueil', 'Inicio', 'Start'],
+  movies: ['Film', 'Movies', 'Films', 'Películas', 'Filme'],
+  shows: ['Serie TV', 'TV shows', 'Séries', 'Series', 'Serien'],
+  genres: ['Generi', 'Genres', 'Genres', 'Géneros', 'Genres'],
+  lists: ['Liste', 'Lists', 'Listes', 'Listas', 'Listen'],
+  search: ['Cerca un film o una serie', 'Search movies and shows', 'Chercher un film ou une série', 'Buscar una película o serie', 'Film oder Serie suchen'],
+  account: ['Profilo', 'Account', 'Profil', 'Perfil', 'Profil'],
+  language: ['Lingua', 'Language', 'Langue', 'Idioma', 'Sprache'],
+  logout: ['Esci', 'Sign out', 'Se déconnecter', 'Cerrar sesión', 'Abmelden'],
+  back: ['Indietro', 'Back', 'Retour', 'Volver', 'Zurück'],
+  close: ['Chiudi', 'Close', 'Fermer', 'Cerrar', 'Schließen'],
+  scroll_prev: ['Scorri indietro', 'Scroll back', 'Défiler en arrière', 'Desplazar atrás', 'Zurückblättern'],
+  scroll_next: ['Scorri avanti', 'Scroll forward', 'Défiler en avant', 'Desplazar adelante', 'Weiterblättern'],
+
+  // Continua a guardare
+  continue: ['Continua a guardare', 'Continue watching', 'Reprendre la lecture', 'Seguir viendo', 'Weiterschauen'],
+  stopped_at: ['Ti sei fermato a {t}', 'You stopped at {t}', 'Arrêté à {t}', 'Te quedaste en {t}', 'Angehalten bei {t}'],
+  min_left: ['Mancano {n} min', '{n} min left', 'Encore {n} min', 'Quedan {n} min', 'Noch {n} Min.'],
+  min_left_1: ['Manca 1 min', '1 min left', 'Encore 1 min', 'Queda 1 min', 'Noch 1 Min.'],
+  resume_from: ['Riprendi da {t}', 'Resume from {t}', 'Reprendre à {t}', 'Seguir desde {t}', 'Weiter ab {t}'],
+  resume_ep: ['Riprendi S{s} E{e}', 'Resume S{s} E{e}', 'Reprendre S{s} E{e}', 'Seguir T{s} E{e}', 'Weiter mit S{s} E{e}'],
+  watch: ['Guarda', 'Watch', 'Regarder', 'Ver', 'Ansehen'],
+  watch_ep: ['Guarda S{s} E{e}', 'Watch S{s} E{e}', 'Regarder S{s} E{e}', 'Ver T{s} E{e}', 'S{s} E{e} ansehen'],
+  restart: ['Ricomincia da capo', 'Start over', 'Recommencer', 'Empezar de nuevo', 'Von vorn beginnen'],
+  details: ['Vai alla scheda', 'See details', 'Voir la fiche', 'Ver ficha', 'Details ansehen'],
+  ep_long: ['Stagione {s}, episodio {e}', 'Season {s}, episode {e}', 'Saison {s}, épisode {e}', 'Temporada {s}, episodio {e}', 'Staffel {s}, Folge {e}'],
+  ep_short: ['S{s} E{e}', 'S{s} E{e}', 'S{s} E{e}', 'T{s} E{e}', 'S{s} E{e}'],
+  remove_continue: ['Togli da Continua a guardare', 'Remove from Continue watching', 'Retirer de la reprise', 'Quitar de Seguir viendo', 'Aus Weiterschauen entfernen'],
+  removed_continue: ['{name}: tolto da Continua a guardare', '{name}: removed from Continue watching', '{name} : retiré de la reprise', '{name}: quitado de Seguir viendo', '{name}: aus Weiterschauen entfernt'],
+  undo: ['Annulla', 'Undo', 'Annuler', 'Deshacer', 'Rückgängig'],
+
+  // Righe del catalogo
+  top10: ['Top 10 di oggi', 'Top 10 today', 'Top 10 du jour', 'Top 10 de hoy', 'Top 10 heute'],
+  trending: ['Di tendenza questa settimana', 'Trending this week', 'Tendances de la semaine', 'Tendencias de la semana', 'Trends der Woche'],
+  popular_movies: ['Film più popolari', 'Popular movies', 'Films populaires', 'Películas populares', 'Beliebte Filme'],
+  popular_shows: ['Serie più popolari', 'Popular shows', 'Séries populaires', 'Series populares', 'Beliebte Serien'],
+  top_movies: ['Film più votati', 'Top rated movies', 'Films les mieux notés', 'Películas mejor valoradas', 'Bestbewertete Filme'],
+  top_shows: ['Serie più votate', 'Top rated shows', 'Séries les mieux notées', 'Series mejor valoradas', 'Bestbewertete Serien'],
+  now_playing: ['Al cinema ora', 'In theaters now', 'En salle', 'En cines', 'Jetzt im Kino'],
+  upcoming: ['Prossimamente', 'Coming soon', 'À venir', 'Próximamente', 'Demnächst'],
+  airing_today: ['In onda oggi', 'Airing today', 'Diffusées aujourd’hui', 'En emisión hoy', 'Heute im TV'],
+  on_air: ['Serie in corso', 'Currently on air', 'Séries en cours', 'Series en emisión', 'Laufende Serien'],
+  recent_movies: ['Film recenti', 'Recent movies', 'Films récents', 'Películas recientes', 'Neue Filme'],
+  recent_shows: ['Serie recenti', 'Recent shows', 'Séries récentes', 'Series recientes', 'Neue Serien'],
+  row_error: ['Questa riga non si è caricata.', 'This row didn’t load.', 'Cette ligne ne s’est pas chargée.', 'Esta fila no se ha cargado.', 'Diese Zeile wurde nicht geladen.'],
+  page_error: ['Il catalogo non risponde. Controlla la connessione e riprova.', 'The catalog isn’t responding. Check your connection and try again.', 'Le catalogue ne répond pas. Vérifiez la connexion et réessayez.', 'El catálogo no responde. Revisa la conexión e inténtalo de nuevo.', 'Der Katalog antwortet nicht. Verbindung prüfen und erneut versuchen.'],
+  retry: ['Riprova', 'Try again', 'Réessayer', 'Reintentar', 'Erneut versuchen'],
+
+  // Ricerca
+  results_for: ['Risultati per “{q}”', 'Results for “{q}”', 'Résultats pour « {q} »', 'Resultados de «{q}»', 'Ergebnisse für „{q}“'],
+  no_results: ['Nessun titolo trovato. Prova con meno parole o con il titolo originale.', 'No titles found. Try fewer words or the original title.', 'Aucun titre trouvé. Essayez moins de mots ou le titre original.', 'No hay títulos. Prueba con menos palabras o con el título original.', 'Keine Titel gefunden. Versuche weniger Wörter oder den Originaltitel.'],
+  movie: ['Film', 'Movie', 'Film', 'Película', 'Film'],
+  show: ['Serie', 'Show', 'Série', 'Serie', 'Serie'],
+
+  // Scheda
+  trailer: ['Trailer', 'Trailer', 'Bande-annonce', 'Tráiler', 'Trailer'],
+  add_to_list: ['Aggiungi a una lista', 'Add to a list', 'Ajouter à une liste', 'Añadir a una lista', 'Zu einer Liste hinzufügen'],
+  no_overview: ['Manca la descrizione in questa lingua.', 'No description in this language.', 'Pas de description dans cette langue.', 'No hay descripción en este idioma.', 'Keine Beschreibung in dieser Sprache.'],
+  seasons: ['{n} stagioni', '{n} seasons', '{n} saisons', '{n} temporadas', '{n} Staffeln'],
+  seasons_1: ['{n} stagione', '{n} season', '{n} saison', '{n} temporada', '{n} Staffel'],
+  season_n: ['Stagione {n}', 'Season {n}', 'Saison {n}', 'Temporada {n}', 'Staffel {n}'],
+  episodes: ['Episodi', 'Episodes', 'Épisodes', 'Episodios', 'Folgen'],
+  episode_n: ['Episodio {n}', 'Episode {n}', 'Épisode {n}', 'Episodio {n}', 'Folge {n}'],
+  no_episodes: ['Questa stagione non ha ancora episodi.', 'This season has no episodes yet.', 'Cette saison n’a pas encore d’épisodes.', 'Esta temporada aún no tiene episodios.', 'Diese Staffel hat noch keine Folgen.'],
+  airs_on: ['Esce il {d}', 'Airs {d}', 'Sort le {d}', 'Se estrena el {d}', 'Erscheint am {d}'],
+  mark_seen: ['Segna come visto', 'Mark as watched', 'Marquer comme vu', 'Marcar como visto', 'Als gesehen markieren'],
+  mark_unseen: ['Segna come non visto', 'Mark as unwatched', 'Marquer comme non vu', 'Marcar como no visto', 'Als ungesehen markieren'],
+
+  // Liste
+  my_lists: ['Le mie liste', 'My lists', 'Mes listes', 'Mis listas', 'Meine Listen'],
+  list_name: ['Nome della nuova lista', 'New list name', 'Nom de la nouvelle liste', 'Nombre de la nueva lista', 'Name der neuen Liste'],
+  create_list: ['Crea lista', 'Create list', 'Créer la liste', 'Crear lista', 'Liste erstellen'],
+  no_lists: ['Non hai ancora liste. Creane una qui sopra, per esempio “Da vedere nel weekend”.', 'You have no lists yet. Create one above, for example “Weekend watch”.', 'Pas encore de liste. Créez-en une ci-dessus, par exemple « Ce week-end ».', 'Aún no tienes listas. Crea una arriba, por ejemplo «Para el finde».', 'Noch keine Listen. Erstelle oben eine, zum Beispiel „Fürs Wochenende“.'],
+  empty_list: ['Questa lista è vuota. Apri un titolo e premi “Aggiungi a una lista”.', 'This list is empty. Open a title and press “Add to a list”.', 'Cette liste est vide. Ouvrez un titre et choisissez « Ajouter à une liste ».', 'Esta lista está vacía. Abre un título y pulsa «Añadir a una lista».', 'Diese Liste ist leer. Öffne einen Titel und wähle „Zu einer Liste hinzufügen“.'],
+  delete_list: ['Elimina lista', 'Delete list', 'Supprimer la liste', 'Eliminar lista', 'Liste löschen'],
+  list_deleted: ['Lista “{name}” eliminata', 'List “{name}” deleted', 'Liste « {name} » supprimée', 'Lista «{name}» eliminada', 'Liste „{name}“ gelöscht'],
+  added_to: ['Aggiunto a “{name}”', 'Added to “{name}”', 'Ajouté à « {name} »', 'Añadido a «{name}»', 'Zu „{name}“ hinzugefügt'],
+  removed_from: ['Tolto da “{name}”', 'Removed from “{name}”', 'Retiré de « {name} »', 'Quitado de «{name}»', 'Aus „{name}“ entfernt'],
+  remove_from: ['Togli {title} da “{name}”', 'Remove {title} from “{name}”', 'Retirer {title} de « {name} »', 'Quitar {title} de «{name}»', '{title} aus „{name}“ entfernen'],
+
+  // Player
+  player_loading: ['Il player si sta caricando', 'Loading the player', 'Chargement du lecteur', 'Cargando el reproductor', 'Player wird geladen'],
+  source: ['Fonte video', 'Video source', 'Source vidéo', 'Fuente de vídeo', 'Videoquelle'],
+  source_n: ['Fonte {n}', 'Source {n}', 'Source {n}', 'Fuente {n}', 'Quelle {n}'],
+  resumed_from: ['Ripreso da {t}', 'Resumed from {t}', 'Repris à {t}', 'Reanudado desde {t}', 'Fortgesetzt ab {t}'],
+  saving: ['Il punto si salva da solo mentre guardi.', 'Your spot is saved automatically while you watch.', 'Votre position s’enregistre pendant la lecture.', 'El punto se guarda solo mientras ves.', 'Deine Stelle wird beim Schauen automatisch gespeichert.'],
+  source_no_time: ['Questa fonte non comunica il minuto: qui si salva solo il titolo. Per ripartire dal punto esatto usa VixSrc.', 'This source doesn’t share the time, so only the title is saved. To resume at the exact spot, use VixSrc.', 'Cette source ne transmet pas le minutage : seul le titre est enregistré. Pour reprendre au point exact, utilisez VixSrc.', 'Esta fuente no comunica el minuto: solo se guarda el título. Para seguir en el punto exacto, usa VixSrc.', 'Diese Quelle meldet keine Zeit: nur der Titel wird gespeichert. Für die genaue Stelle nimm VixSrc.'],
+  next_episode: ['Prossimo episodio', 'Next episode', 'Épisode suivant', 'Siguiente episodio', 'Nächste Folge'],
+  next_in: ['Parte tra {n}', 'Starts in {n}', 'Démarre dans {n}', 'Empieza en {n}', 'Startet in {n}'],
+  play_now: ['Guarda subito', 'Play now', 'Lancer maintenant', 'Ver ahora', 'Jetzt abspielen'],
+  stay: ['Resta qui', 'Stay here', 'Rester ici', 'Quedarme aquí', 'Hier bleiben'],
+};
+
+export function t(name, vars = {}) {
+  const entry = TEXT[name];
+  if (!entry) return name;
+  return entry[Math.max(0, ORDER.indexOf(getLang()))].replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+}
+
+// Testo con numero: usa la voce "_1" quando n è 1.
+export const tn = (name, n) => t(n === 1 ? `${name}_1` : name, { n });

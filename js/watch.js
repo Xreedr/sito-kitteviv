@@ -1,270 +1,287 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { getFirestore, doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+// Player: riparte dal punto salvato e salva dove sei mentre guardi.
+import { requireSession } from './session.js';
+import { t, tn, getLang } from './i18n.js';
+import { titleDetails, seasonEpisodes, nextEpisode, image } from './tmdb.js';
+import {
+  getVideo, saveVideo, setSeen, isFinished, playTarget, findInHistory, putInHistory, dropFromHistory, watchUrl, sync, syncSoon,
+} from './store.js';
+import { h, icon, brand, tail, setTail, clock, timeLeft, button, message, episodeRow } from './ui.js';
 
-const firebaseConfig = {
-  apiKey: "AIzaSyAhqo2VEhtM4WMYtRSWaDj542aaFvv0Xp8",
-  authDomain: "mystreamkitteviv.firebaseapp.com",
-  projectId: "mystreamkitteviv",
-  storageBucket: "mystreamkitteviv.firebasestorage.app",
-  messagingSenderId: "1088703261672",
-  appId: "1:1088703261672:web:cb2b0ddbda6eb235ba125d"
-};
-const fbApp = initializeApp(firebaseConfig);
-const db = getFirestore(fbApp);
+requireSession();
 
-if (sessionStorage.getItem('ms_auth') !== '1') location.href = 'index.html';
-const currentUser = sessionStorage.getItem('ms_user') || 'utente';
-const currentLang = localStorage.getItem(`ms_${currentUser}_lang`) || 'en-US';
+const PLAYER = 'https://vixsrc.to';
+const PLAYER_ORIGIN = new URL(PLAYER).origin;
 
-const WATCH_LABELS = {
-  'en-US': { back:'Back', source:'Video source', episodes:'Episodes', loading:'Loading player...', next_ep:'Next episode', season:'Season', watched:'watched' },
-  'it-IT': { back:'Torna indietro', source:'Fonte video', episodes:'Episodi', loading:'Caricamento player...', next_ep:'Prossimo episodio', season:'Stagione', watched:'visto' },
-  'fr-FR': { back:'Retour', source:'Source vidéo', episodes:'Épisodes', loading:'Chargement...', next_ep:'Épisode suivant', season:'Saison', watched:'vu' },
-  'es-ES': { back:'Volver', source:'Fuente de video', episodes:'Episodios', loading:'Cargando...', next_ep:'Siguiente episodio', season:'Temporada', watched:'visto' },
-  'de-DE': { back:'Zurück', source:'Videoquelle', episodes:'Episoden', loading:'Laden...', next_ep:'Nächste Episode', season:'Staffel', watched:'gesehen' },
-};
-const wl = WATCH_LABELS[currentLang] || WATCH_LABELS['en-US'];
+// Solo la prima fonte accetta un punto di partenza e comunica a che minuto sei.
+const SOURCES = [
+  (type, id, s, e, startAt) => {
+    const url = new URL(PLAYER + (type === 'movie' ? `/movie/${id}` : `/tv/${id}/${s}/${e}`));
+    url.search = new URLSearchParams({ lang: 'it', autoplay: 'true', primaryColor: 'e3201f', secondaryColor: '57242f', ...(startAt && { startAt }) });
+    return url.href;
+  },
+  (type, id, s, e) => `https://vidsrc.to/embed/${type === 'movie' ? `movie/${id}` : `tv/${id}/${s}/${e}`}`,
+  (type, id, s, e) => `https://embed.smashystream.com/playere.php?tmdb=${id}${type === 'movie' ? '' : `&season=${s}&episode=${e}`}`,
+];
 
-// Applica traduzioni al DOM
-document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('lbl-back').textContent = wl.back;
-  document.getElementById('lbl-loading').textContent = wl.loading;
-  document.getElementById('lbl-next-ep').textContent = wl.next_ep;
-  document.getElementById('lbl-source').textContent = wl.source + ':';
-  document.getElementById('lbl-episodes').textContent = wl.episodes;
-});
-
-function sk(k) { return `ms_${currentUser}_${k}`; }
-function getWatched() { return JSON.parse(localStorage.getItem(sk('watched')) || '{}'); }
-function saveWatched(w) { localStorage.setItem(sk('watched'), JSON.stringify(w)); }
-function getHistory() { return JSON.parse(localStorage.getItem(sk('history')) || '[]'); }
-function saveHistory(h) { localStorage.setItem(sk('history'), JSON.stringify(h)); fbSaveHistory(h); }
-
-function addToHistory(item) {
-  let h = getHistory();
-  h = h.filter(x => !(x.id === item.id && x.type === item.type));
-  h.unshift({ ...item, ts: Date.now() });
-  if (h.length > 30) h = h.slice(0, 30);
-  saveHistory(h);
-}
-
-async function fbSaveHistory(h) {
-  try {
-    await setDoc(doc(db, 'history', currentUser), { items: JSON.stringify(h) });
-  } catch(e) { console.warn('Firebase save error:', e); }
-}
-
-function markWatched(key) {
-  const w = getWatched();
-  w[key] = true;
-  saveWatched(w);
-}
+const el = id => document.getElementById(id);
+const screen = el('screen'), progress = el('progress'), info = el('info'), side = el('side');
 
 const params = new URLSearchParams(location.search);
-const mediaType = params.get('type') || 'movie';
-const tmdbId    = params.get('id') || '';
-if (!tmdbId) { location.href = 'home.html'; }
-const season    = parseInt(params.get('s') || '1');
-const episode   = parseInt(params.get('e') || '1');
-const titleP    = params.get('title') || '';
-const epnameP   = params.get('epname') || '';
-const TMDB_KEY  = '68206e948d6ca8853d8565cbfec26075';
-const TMDB      = 'https://api.themoviedb.org/3';
-const IMG       = 'https://image.tmdb.org/t/p';
+const type = params.get('type') === 'tv' ? 'tv' : 'movie';
+const id = params.get('id') || '';
+if (!/^\d+$/.test(id)) location.replace('home.html');
 
-let currentSeason    = season;
-let currentEpisode   = episode;
-let currentSource    = 0;
-let episodesBySeason = {};
-let mediaData        = null;
-let historySaved     = false;
+let s, e;                 // episodio in corso
+let source = 0;
+let details = null;       // scheda TMDB del titolo
+let episode = null;       // scheda TMDB dell'episodio
+let next = null;          // episodio seguente, se già uscito
+let shownSeason = 1;
+let frame = null, oldWindow = null;
+let play = null;          // stato della riproduzione in corso
 
-function getEmbedUrl(src, type, id, s, e) {
-  if (src === 0) return type === 'movie' ? `https://vixsrc.to/movie/${id}?lang=it` : `https://vixsrc.to/tv/${id}/${s}/${e}?lang=it`;
-  if (src === 1) return type === 'movie' ? `https://vidsrc.to/embed/movie/${id}` : `https://vidsrc.to/embed/tv/${id}/${s}/${e}`;
-  if (src === 2) return type === 'movie' ? `https://embed.smashystream.com/playere.php?tmdb=${id}` : `https://embed.smashystream.com/playere.php?tmdb=${id}&season=${s}&episode=${e}`;
-  return '';
+function readAddress() {
+  if (type !== 'tv') return;
+  const q = new URLSearchParams(location.search);
+  const saved = playTarget('tv', id);
+  s = parseInt(q.get('s')) || saved.s;
+  e = parseInt(q.get('e')) || (q.get('s') ? 1 : saved.e);
 }
 
-function loadPlayer() {
-  const url = getEmbedUrl(currentSource, mediaType, tmdbId, currentSeason, currentEpisode);
-  const frame = document.getElementById('player-frame');
-  const loading = document.getElementById('player-loading');
-  loading.style.display = 'flex';
-  frame.src = '';
-  setTimeout(() => {
-    frame.src = url;
-    frame.onload = () => { loading.style.display = 'none'; };
-    setTimeout(() => { loading.style.display = 'none'; }, 5000);
-  }, 300);
+// ── Riproduzione ──
+
+function startPlayer(from) {
+  const video = getVideo(type, id, s, e);
+  const startAt = from ?? video.resumeAt;
+  play = {
+    t: startAt, d: video.d, startAt,
+    armed: !startAt,      // finché il player non arriva al punto salvato, i suoi tempi non si salvano
+    firstEvent: 0, savedAt: 0, finished: false,
+  };
+  oldWindow = frame?.contentWindow || null;
+  stopCountdown();
+  const loading = h('.loading', {}, tail(0.12), h('p', {}, t('player_loading')));
+  frame = h('iframe', { title: titleName() || 'Video', allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowfullscreen: true, src: SOURCES[source](type, id, s, e, startAt) });
+  const ready = () => loading.remove();
+  frame.addEventListener('load', ready);
+  setTimeout(ready, 8000);
+  screen.replaceChildren(frame, loading);
+  drawProgress();
 }
 
-function switchSource(idx, btn) {
-  currentSource = idx;
-  document.querySelectorAll('.source-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  loadPlayer();
-}
-
-function updateHeader() {
-  document.getElementById('np-title').textContent = titleP || '—';
-  if (mediaType === 'tv') {
-    document.getElementById('np-sub').textContent = `S${currentSeason} · E${currentEpisode}${epnameP ? ' — ' + epnameP : ''}`;
-  } else {
-    document.getElementById('np-sub').textContent = 'Film';
+addEventListener('message', ev => {
+  if (source !== 0 || ev.origin !== PLAYER_ORIGIN || !ev.source || ev.source === oldWindow) return;
+  let msg = ev.data;
+  if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch { return; } }
+  if (msg?.type !== 'PLAYER_EVENT') return;
+  // La documentazione dice "data", ma il player manda i valori dentro "event".
+  const { event, currentTime, duration } = msg.data || msg.event || {};
+  if (currentTime == null) {
+    // Alcuni eventi arrivano senza minuto: per la pausa e la fine basta l'ultimo conosciuto.
+    if (event === 'ended' || (event === 'pause' && play.armed)) onPlayer(event, play.t, play.d);
+    return;
   }
-  document.title = `${titleP || 'Kitteviv'} — Kitteviv`;
+  onPlayer(event, Number(currentTime) || 0, Number(duration) || 0);
+});
+
+function onPlayer(event, time, duration) {
+  const d = duration || play.d || (episode?.runtime || details?.runtime || 0) * 60;
+  if (!d) return;
+  if (event === 'ended') { play.armed = true; update(d, d); store(); finish(); syncSoon(300); startCountdown(); return; }
+
+  if (!play.armed) {
+    play.firstEvent ||= Date.now();
+    // Arrivato al punto salvato, oppure chi guarda ha scelto davvero un altro minuto.
+    if (time >= play.startAt - 10 || Date.now() - play.firstEvent > 15000) play.armed = true;
+    else return;
+  }
+  if (time < 1) return;
+  update(time, d);
+  const now = Date.now();
+  const important = event === 'pause' || event === 'seeked';
+  if (important || now - play.savedAt > 5000) { store(); play.savedAt = now; syncSoon(important ? 800 : 30000); }
+
+  if (isFinished(time, d)) finish();
+  else if (play.finished) { play.finished = false; remember(); } // tornato indietro dopo i titoli di coda
+}
+
+function update(time, d) {
+  play.t = time;
+  play.d = d;
+  drawProgress();
+}
+
+function store() {
+  if (source === 0 && play?.armed && play.t >= 1 && play.d) saveVideo(type, id, s, e, play.t, play.d);
+}
+
+// Mette questo titolo in cima a "Continua a guardare".
+function remember(at = {}) {
+  if (!details) return;
+  putInHistory({
+    id, type, title: titleName(), backdrop: image(details.backdrop_path, 'w780'), poster: image(details.poster_path, 'w342'),
+    ...(type === 'tv' && { season: s, episode: e, epname: episode?.name || '' }), ...at,
+  });
+}
+
+// Visto fino ai titoli di coda: si passa all'episodio dopo, o si toglie il titolo se è finito.
+function finish() {
+  if (play.finished) return;
+  play.finished = true;
+  if (next) remember({ season: next.s, episode: next.e, epname: next.name, next: true });
+  else if (details) dropFromHistory(type, id);
+  if (type === 'tv') drawEpisodes();
+}
+
+let countdown = null;
+function stopCountdown() { clearInterval(countdown); screen.querySelector('.up-next')?.remove(); }
+function startCountdown() {
+  if (!next) return;
+  stopCountdown();
+  let left = 8;
+  const label = h('p', {}, t('next_in', { n: left }));
+  const go = () => goTo(next.s, next.e);
+  screen.append(h('.up-next', { role: 'dialog', 'aria-label': t('next_episode') },
+    h('h2', {}, next.name || t('ep_long', next)), label,
+    h('.actions', {}, button(t('play_now'), { look: 'main', iconName: 'play', onclick: go }), button(t('stay'), { onclick: stopCountdown }))));
+  countdown = setInterval(() => { left--; if (left) label.textContent = t('next_in', { n: left }); else go(); }, 1000);
+}
+
+// ── Riga dei progressi ──
+
+let line = null;
+function drawProgress() {
+  const ratio = play.d ? Math.min(1, play.t / play.d) : 0;
+  if (!ratio) { line = null; progress.replaceChildren(h('p.note', {}, t(source ? 'source_no_time' : 'saving'))); return; }
+  if (!line) {
+    line = { tail: tail(ratio, { size: 'medium' }), at: h('span'), left: h('span'), note: h('p.note') };
+    progress.replaceChildren(line.tail, h('.times', {}, line.at, line.left), line.note);
+  }
+  setTail(line.tail, ratio);
+  line.at.textContent = `${clock(play.t)} / ${clock(play.d)}`;
+  line.left.textContent = isFinished(play.t, play.d) ? '' : timeLeft(play);
+  line.note.textContent = source ? t('source_no_time') : play.armed ? t('saving') : t('resumed_from', { t: clock(play.startAt) });
+}
+
+// ── Titolo, azioni, fonti ──
+
+const titleName = () => details?.title || details?.name || findInHistory(type, id)?.title || '';
+
+function drawInfo() {
+  const name = titleName();
+  const video = getVideo(type, id, s, e);
+  const d = details || {};
+  document.title = [name, type === 'tv' && t('ep_short', { s, e })].filter(Boolean).join(', ') + ' – Kitteviv';
+  const epName = episode?.name ? `: ${episode.name}` : '';
+  info.replaceChildren(...[
+    h('h1', {}, name),
+    type === 'tv' && h('p.info-ep', {}, t('ep_long', { s, e }) + epName),
+    h('.actions', {},
+      next && button(t('next_episode'), { look: 'main', iconName: 'next', href: watchUrl(type, id, next.s, next.e), onclick: ev => inPlace(ev, next.s, next.e) }),
+      button(t('restart'), { iconName: 'restart', onclick: () => { store(); play.finished = false; startPlayer(0); } }),
+      button(t(video.seen ? 'mark_unseen' : 'mark_seen'), { iconName: video.seen ? 'close' : 'check', onclick: () => { setSeen(type, id, s, e, !video.seen); drawInfo(); drawEpisodes(); } }),
+      button(t('details'), { href: `home.html#titolo/${type}/${id}` })),
+    h('.sources', {}, h('span', { id: 'source-label' }, t('source')),
+      h('div', { role: 'group', 'aria-labelledby': 'source-label' }, SOURCES.map((_, i) => h('button', {
+        type: 'button', 'aria-pressed': String(i === source),
+        onclick: () => { if (i === source) return; store(); source = i; line = null; drawInfo(); startPlayer(); },
+      }, i ? t('source_n', { n: i + 1 }) : 'VixSrc')))),
+    h('.meta', {},
+      d.vote_average ? h('span.meta-rating', {}, `★ ${d.vote_average.toFixed(1)}`) : null,
+      h('span', {}, (d.release_date || d.first_air_date || '').slice(0, 4)),
+      d.runtime ? h('span', {}, `${d.runtime} min`) : null,
+      d.number_of_seasons ? h('span', {}, tn('seasons', d.number_of_seasons)) : null,
+      h('span', {}, (d.genres || []).slice(0, 3).map(g => g.name).join(', '))),
+    details && h('p.info-text', {}, episode?.overview || d.overview || t('no_overview')),
+  ].filter(Boolean));
+}
+
+// ── Episodi ──
+
+const seasons = () => (details?.seasons || []).filter(x => x.season_number > 0 && x.episode_count > 0);
+
+async function drawEpisodes(scroll) {
+  if (type !== 'tv' || !seasons().length) return;
+  let list = side.querySelector('.ep-list');
+  if (!list) {
+    list = h('ul.ep-list');
+    const select = h('select.select', { 'aria-label': t('episodes'), onchange: ev => { shownSeason = Number(ev.target.value); drawEpisodes(true); } },
+      seasons().map(x => h('option', { value: x.season_number }, t('season_n', { n: x.season_number }))));
+    side.append(h('.side-head', {}, h('h2', {}, t('episodes')), select), list);
+    side.hidden = false;
+  }
+  const wanted = shownSeason;
+  side.querySelector('select').value = wanted;
+  try {
+    const episodes = await seasonEpisodes(id, wanted);
+    if (wanted !== shownSeason) return;
+    const at = list.scrollTop;
+    list.replaceChildren(...episodes.map(ep => {
+      const n = ep.episode_number, video = getVideo('tv', id, wanted, n);
+      return episodeRow(ep, {
+        video, current: wanted === s && n === e, href: watchUrl('tv', id, wanted, n),
+        onclick: ev => inPlace(ev, wanted, n),
+        onSeen: () => { setSeen('tv', id, wanted, n, !video.seen); drawEpisodes(); if (wanted === s && n === e) drawInfo(); },
+      });
+    }));
+    const current = list.querySelector('.ep-current');
+    list.scrollTop = scroll ? (current ? current.offsetTop - list.offsetTop - 60 : 0) : at;
+  } catch { list.replaceChildren(h('li', {}, message(t('row_error'), () => drawEpisodes(scroll)))); }
+}
+
+function inPlace(ev, season, number) {
+  if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return; // nuova scheda del browser
+  ev.preventDefault();
+  if (season === s && number === e) return;
+  goTo(season, number);
+}
+
+function goTo(season, number) {
+  store();
+  history.pushState(null, '', watchUrl('tv', id, season, number));
+  openEpisode();
+  scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Carica l'episodio (o il film) scritto nell'indirizzo.
+async function openEpisode() {
+  readAddress();
+  shownSeason = s;
+  episode = null; next = null; line = null;
+  startPlayer();
+  drawInfo();
+  await loadInfo();
 }
 
 async function loadInfo() {
+  const wanted = `${s}/${e}`;
   try {
-    const url = new URL(`${TMDB}/${mediaType}/${tmdbId}`);
-    url.searchParams.set('api_key', TMDB_KEY);
-    url.searchParams.set('language', localStorage.getItem(`ms_${currentUser}_lang`) || 'it-IT');
-    const r = await fetch(url.toString());
-    if (!r.ok) return;
-    mediaData = await r.json();
-
-    const title  = mediaData.title || mediaData.name || titleP;
-    const year   = (mediaData.release_date || mediaData.first_air_date || '').slice(0, 4);
-    const rating = mediaData.vote_average ? mediaData.vote_average.toFixed(1) : '—';
-    const poster = mediaData.poster_path ? `${IMG}/w342${mediaData.poster_path}` : '';
-    const desc   = mediaData.overview || '';
-    const genres = (mediaData.genres || []).slice(0, 3).map(g => g.name).join(' · ');
-
-    document.getElementById('media-title').textContent = title;
-    document.getElementById('media-meta').innerHTML = `
-      <span class="media-rating">★ ${rating}</span>
-      <span>${year}</span>
-      ${mediaData.runtime ? `<span>${mediaData.runtime} min</span>` : ''}
-      ${mediaData.number_of_seasons ? `<span>${mediaData.number_of_seasons} stagioni</span>` : ''}
-      ${genres ? `<span>${genres}</span>` : ''}
-    `;
-    document.getElementById('media-desc').textContent = desc;
-
-    if (poster) {
-      document.getElementById('media-poster').style.display = 'block';
-      document.getElementById('media-poster-img').src = poster;
+    details = await titleDetails(type, id);
+    if (type === 'tv') {
+      const [episodes, following] = await Promise.all([
+        seasonEpisodes(id, s).catch(() => []), nextEpisode(id, seasons(), s, e).catch(() => null)]);
+      if (wanted !== `${s}/${e}`) return;
+      episode = episodes.find(x => x.episode_number === e) || null;
+      next = following;
     }
-
-    const histBackdrop = mediaData.backdrop_path ? `${IMG}/w780${mediaData.backdrop_path}` : '';
-    if (!historySaved) {
-      historySaved = true;
-      addToHistory({
-        id: tmdbId, type: mediaType, title,
-        backdrop: histBackdrop,
-        season:  mediaType === 'tv' ? currentSeason  : undefined,
-        episode: mediaType === 'tv' ? currentEpisode : undefined,
-        epname:  mediaType === 'tv' ? (epnameP || '') : undefined
-      });
-    }
-
-    if (mediaType === 'tv') {
-      markWatched(`tv_${tmdbId}_s${currentSeason}_e${currentEpisode}`);
-      await loadTVSeasons(mediaData);
-    } else {
-      markWatched(`movie_${tmdbId}`);
-    }
-
-  } catch(e) {
-    console.error('Info error:', e);
+    frame.title = titleName();
+    if (!play.finished) remember();
+    syncSoon();
+    drawInfo();
+    drawEpisodes(true);
+  } catch {
+    if (wanted === `${s}/${e}`) info.append(message(t('page_error'), loadInfo));
   }
 }
 
-async function loadTVSeasons(data) {
-  const seasons = (data.seasons || []).filter(s => s.season_number > 0);
-  if (!seasons.length) return;
-  const sel = document.getElementById('season-sel');
-  sel.innerHTML = seasons.map(s =>
-    `<option value="${s.season_number}" ${s.season_number === currentSeason ? 'selected' : ''}>Stagione ${s.season_number}</option>`
-  ).join('');
-  document.getElementById('episodes-section').style.display = 'block';
-  await loadEpisodes(currentSeason);
+// ── Avvio ──
 
-  const currentSeasonData = episodesBySeason[currentSeason] || [];
-  const hasNext = currentEpisode < currentSeasonData.length || seasons.some(s => s.season_number > currentSeason);
-  if (hasNext) {
-    document.getElementById('next-ep-overlay').setAttribute('data-show', '1');
-    const btn = document.getElementById('next-ep-overlay');
-    btn.onmouseover = () => { btn.style.background = 'rgba(229,9,20,0.9)'; btn.style.borderColor = '#e50914'; };
-    btn.onmouseout  = () => { btn.style.background = 'rgba(0,0,0,0.85)';   btn.style.borderColor = 'rgba(229,9,20,0.5)'; };
-  }
-}
+el('top').append(h('a.back', { href: 'home.html' }, icon('left'), t('back')), brand('home.html'));
+document.documentElement.lang = getLang().slice(0, 2);
+addEventListener('popstate', () => { store(); openEpisode(); });
+addEventListener('pagehide', store);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { store(); sync(); } });
 
-async function loadEpisodes(seasonNum) {
-  const list = document.getElementById('episodes-list');
-  list.innerHTML = '<div style="padding:12px;color:#555;font-size:0.82rem">Caricamento...</div>';
-  seasonNum = parseInt(seasonNum);
-  try {
-    if (!episodesBySeason[seasonNum]) {
-      const url = new URL(`${TMDB}/tv/${tmdbId}/season/${seasonNum}`);
-      url.searchParams.set('api_key', TMDB_KEY);
-      url.searchParams.set('language', localStorage.getItem(`ms_${currentUser}_lang`) || 'en-EN');
-      const r = await fetch(url.toString());
-      episodesBySeason[seasonNum] = (await r.json()).episodes || [];
-    }
-    renderEpisodes(seasonNum);
-  } catch(e) {
-    list.innerHTML = '<div style="padding:12px;color:#555;font-size:0.82rem">Errore nel caricamento.</div>';
-  }
-}
-
-function renderEpisodes(seasonNum) {
-  const eps     = episodesBySeason[seasonNum] || [];
-  const list    = document.getElementById('episodes-list');
-  const watched = getWatched();
-  list.innerHTML = '';
-
-  eps.forEach(ep => {
-    const wKey      = `tv_${tmdbId}_s${seasonNum}_e${ep.episode_number}`;
-    const isCurrent = seasonNum === currentSeason && ep.episode_number === currentEpisode;
-    const isWatched = watched[wKey];
-    const title     = mediaData ? (mediaData.name || titleP) : titleP;
-
-    const a = document.createElement('a');
-    a.className = `ep-item${isCurrent ? ' current' : ''}${isWatched && !isCurrent ? ' watched' : ''}`;
-    a.href = `watch.html?type=tv&id=${tmdbId}&s=${seasonNum}&e=${ep.episode_number}&title=${encodeURIComponent(title)}&epname=${encodeURIComponent(ep.name)}`;
-    a.innerHTML = `
-      <span class="ep-num">${ep.episode_number}</span>
-      <span class="ep-name">${ep.name}</span>
-      <span class="ep-icon">${isCurrent ? '▶' : isWatched ? '✓' : ''}</span>`;
-    list.appendChild(a);
-  });
-
-  setTimeout(() => {
-    const cur = list.querySelector('.current');
-    if (cur) cur.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, 100);
-}
-
-async function changeSeason(val) {
-  await loadEpisodes(parseInt(val));
-}
-
-function goNextEpisode() {
-  if (!mediaData) return;
-  const seasons = (mediaData.seasons || []).filter(s => s.season_number > 0);
-  const currentSeasonData = episodesBySeason[currentSeason] || [];
-  const nextEpNum = currentEpisode + 1;
-  const title = mediaData.name || titleP;
-
-  if (nextEpNum <= currentSeasonData.length) {
-    const nextEp = currentSeasonData.find(e => e.episode_number === nextEpNum);
-    location.href = `watch.html?type=tv&id=${tmdbId}&s=${currentSeason}&e=${nextEpNum}&title=${encodeURIComponent(title)}&epname=${encodeURIComponent(nextEp?.name || '')}`;
-  } else {
-    const nextSeason = seasons.find(s => s.season_number > currentSeason);
-    if (nextSeason) {
-      location.href = `watch.html?type=tv&id=${tmdbId}&s=${nextSeason.season_number}&e=1&title=${encodeURIComponent(title)}&epname=`;
-    }
-  }
-}
-
-// Esponi funzioni globali per l'HTML
-window.switchSource = switchSource;
-window.changeSeason = changeSeason;
-window.goNextEpisode = goNextEpisode;
-document.getElementById('next-ep-overlay').onclick = goNextEpisode;
-
-updateHeader();
-loadPlayer();
-loadInfo();
+// Si aspetta un attimo il cloud: il punto più recente può venire da un altro dispositivo.
+await Promise.race([sync(), new Promise(done => setTimeout(done, 1500))]);
+openEpisode();

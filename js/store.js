@@ -1,0 +1,224 @@
+// Progressi, cronologia e liste: prima nel browser, poi su Firestore.
+//
+// history   [{ id, type, title, backdrop, season, episode, epname, ts, rev }]  a che titolo/episodio sei
+// progress  { tv_1396_s1_e3: { t, d, at, seen } }   secondi visti, durata, quando, già visto
+// removed   { tv_1396: quando }                     titoli tolti da "Continua a guardare"
+// watched   { tv_1396_s1_e3: true }                 vecchio formato, solo lettura
+import { currentUser } from './session.js';
+import { load, save } from './cloud.js';
+
+const MAX_HISTORY = 40;
+const MAX_PROGRESS = 600;
+
+const key = name => `ms_${currentUser()}_${name}`;
+function read(name, fallback) {
+  try { return JSON.parse(localStorage.getItem(key(name))) ?? fallback; } catch { return fallback; }
+}
+function write(name, value) {
+  try { localStorage.setItem(key(name), JSON.stringify(value)); } catch { /* spazio esaurito o bloccato */ }
+}
+
+export const titleKey = (type, id) => `${type}_${id}`;
+export const videoKey = (type, id, s, e) => (type === 'tv' ? `tv_${id}_s${s}_e${e}` : `movie_${id}`);
+
+// ── Regole ──
+
+// I titoli di coda contano come "finito": ultimo 5%, tra 45 secondi e 5 minuti.
+export function isFinished(t, d) {
+  return d > 0 && d - t <= Math.min(300, Math.max(45, d * 0.05));
+}
+
+// Da dove ripartire: 3 secondi prima, per riprendere il filo. 0 = dall'inizio.
+export function resumePoint({ t = 0, d = 0 } = {}) {
+  return t < 20 || isFinished(t, d) ? 0 : Math.floor(t - 3);
+}
+
+// ── Progressi dei singoli video ──
+
+export function getVideo(type, id, s, e) {
+  const k = videoKey(type, id, s, e);
+  const p = read('progress', {})[k] || {};
+  const t = p.t || 0, d = p.d || 0;
+  const finished = isFinished(t, d);
+  return {
+    t, d, finished,
+    seen: p.seen ?? Boolean(read('watched', {})[k]),
+    resumeAt: resumePoint(p),
+    ratio: d > 0 && resumePoint(p) ? Math.min(1, t / d) : 0, // la riga c'è solo se c'è un punto da cui ripartire
+  };
+}
+
+export function saveVideo(type, id, s, e, t, d) {
+  const all = read('progress', {});
+  const k = videoKey(type, id, s, e);
+  const seen = all[k]?.seen ?? read('watched', {})[k];
+  all[k] = { t: Math.round(t), d: Math.round(d), at: Date.now() };
+  if (isFinished(t, d) || seen) all[k].seen = true;
+  write('progress', all);
+}
+
+export function setSeen(type, id, s, e, seen) {
+  const all = read('progress', {});
+  const k = videoKey(type, id, s, e);
+  all[k] = { t: 0, d: all[k]?.d || 0, at: Date.now(), seen };
+  write('progress', all);
+  syncSoon();
+}
+
+// ── Continua a guardare ──
+
+const stamp = item => item.rev || item.ts || 0;
+const sameTitle = (type, id) => item => item.type === type && String(item.id) === String(id);
+
+export const getHistory = () => read('history', []);
+export const findInHistory = (type, id) => getHistory().find(sameTitle(type, id));
+
+export function putInHistory(item) {
+  const now = Date.now();
+  const rest = getHistory().filter(x => !sameTitle(item.type, item.id)(x));
+  write('history', [{ ts: now, ...item, id: String(item.id), rev: now }, ...rest]
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, MAX_HISTORY));
+}
+
+export function dropFromHistory(type, id) {
+  write('removed', { ...read('removed', {}), [titleKey(type, id)]: Date.now() });
+  write('history', getHistory().filter(x => !sameTitle(type, id)(x)));
+}
+
+// Cosa parte premendo play su un titolo: l'episodio a cui sei arrivato, o il primo.
+export function playTarget(type, id) {
+  if (type === 'movie') return getVideo(type, id);
+  const item = findInHistory(type, id);
+  const s = item?.season || 1, e = item?.episode || 1;
+  return { s, e, started: Boolean(item), ...getVideo(type, id, s, e) };
+}
+
+export const watchUrl = (type, id, s, e) =>
+  `watch.html?type=${type}&id=${id}` + (type === 'tv' ? `&s=${s || 1}&e=${e || 1}` : '');
+
+// ── Sincronizzazione tra dispositivi: vince sempre il dato più recente ──
+
+export function merge(a, b) {
+  const removed = { ...a.removed };
+  for (const [k, at] of Object.entries(b.removed)) removed[k] = Math.max(at, removed[k] || 0);
+
+  const titles = new Map();
+  for (const item of [...a.history, ...b.history]) {
+    const k = titleKey(item.type, item.id);
+    if (stamp(item) <= (removed[k] || 0)) continue;
+    if (!titles.has(k) || stamp(item) > stamp(titles.get(k))) titles.set(k, item);
+  }
+
+  const progress = { ...a.progress };
+  for (const [k, p] of Object.entries(b.progress)) {
+    if (!progress[k] || (p.at || 0) > (progress[k].at || 0)) progress[k] = p;
+  }
+
+  return {
+    removed,
+    history: [...titles.values()].sort((x, y) => (y.ts || 0) - (x.ts || 0)).slice(0, MAX_HISTORY),
+    progress: Object.fromEntries(Object.entries(progress)
+      .sort(([, x], [, y]) => (y.at || 0) - (x.at || 0)).slice(0, MAX_PROGRESS)),
+  };
+}
+
+const localState = () => ({ history: getHistory(), progress: read('progress', {}), removed: read('removed', {}) });
+const parse = (text, fallback) => { try { return JSON.parse(text) ?? fallback; } catch { return fallback; } };
+const canonical = state => JSON.stringify([
+  state.history.map(x => [titleKey(x.type, x.id), stamp(x)]).sort(),
+  Object.entries(state.progress).map(([k, p]) => [k, p.at]).sort(),
+  Object.entries(state.removed).sort(),
+]);
+
+let running = null, again = false;
+
+// Legge il cloud, unisce e riscrive solo se serve. Dice se nel browser è cambiato qualcosa.
+export function sync() {
+  if (running) { again = true; return running; }
+  running = (async () => {
+    try {
+      const doc = await load('history', currentUser());
+      const remote = {
+        history: parse(doc?.items, []), progress: parse(doc?.progress, {}), removed: parse(doc?.removed, {}),
+      };
+      const before = localState();
+      const merged = merge(before, remote);
+      const changed = canonical(merged) !== canonical(before);
+      if (changed) for (const name of ['history', 'progress', 'removed']) write(name, merged[name]);
+      if (canonical(merged) !== canonical(remote)) {
+        await save('history', currentUser(), {
+          items: JSON.stringify(merged.history),
+          progress: JSON.stringify(merged.progress),
+          removed: JSON.stringify(merged.removed),
+        });
+      }
+      return changed;
+    } catch (error) {
+      console.warn('Sincronizzazione non riuscita, i dati restano su questo dispositivo:', error);
+      return false;
+    } finally {
+      running = null;
+      if (again) { again = false; syncSoon(); }
+    }
+  })();
+  return running;
+}
+
+let timer = null, due = Infinity;
+// Più richieste vicine diventano una sola: vale la scadenza più prossima.
+export function syncSoon(delay = 1200) {
+  const at = Date.now() + delay;
+  if (at >= due) return;
+  clearTimeout(timer);
+  due = at;
+  timer = setTimeout(() => { due = Infinity; sync(); }, delay);
+}
+
+// ── Liste ──
+
+export const getLists = () => read('playlists', []);
+
+export function saveLists(lists) {
+  const at = Date.now();
+  write('playlists', lists);
+  write('playlists_at', at);
+  save('playlists', currentUser(), { items: JSON.stringify(lists), at })
+    .catch(error => console.warn('Liste salvate solo su questo dispositivo:', error));
+}
+
+export async function syncLists() {
+  try {
+    const doc = await load('playlists', currentUser());
+    const localAt = read('playlists_at', 0);
+    if (doc && (doc.at || 0) >= localAt) {
+      const changed = doc.items !== JSON.stringify(getLists());
+      write('playlists', parse(doc.items, []));
+      write('playlists_at', doc.at || 0);
+      return changed;
+    }
+    if (localAt) saveLists(getLists());
+  } catch (error) {
+    console.warn('Liste non sincronizzate:', error);
+  }
+  return false;
+}
+
+export const inList = (list, type, id) => list.items.some(sameTitle(type, id));
+
+export function createList(name) {
+  const list = { id: 'pl_' + Date.now(), name: name.trim(), items: [], createdAt: Date.now() };
+  saveLists([list, ...getLists()]);
+  return list;
+}
+
+export function toggleInList(listId, item) {
+  const lists = getLists();
+  const list = lists.find(x => x.id === listId);
+  if (!list) return false;
+  const present = inList(list, item.type, item.id);
+  list.items = present
+    ? list.items.filter(x => !sameTitle(item.type, item.id)(x))
+    : [{ ...item, addedAt: Date.now() }, ...list.items];
+  saveLists(lists);
+  return !present;
+}

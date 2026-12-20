@@ -1,0 +1,120 @@
+// Mattoni dell'interfaccia usati da tutte le pagine.
+import { CAT, CAT_K } from './brand.js';
+import { t, tn } from './i18n.js';
+import { image, isOut, airDate } from './tmdb.js';
+
+// h('a.card', { href }, figli…): crea elementi senza passare da innerHTML, così i testi sono sempre sicuri.
+export function h(spec, props = {}, ...children) {
+  const [tag, ...classes] = spec.split('.');
+  const el = document.createElement(tag || 'div');
+  if (classes.length) el.className = classes.join(' ');
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...children.flat().filter(c => c != null && c !== false && c !== ''));
+  return el;
+}
+
+const SVG = 'http://www.w3.org/2000/svg';
+function svg(viewBox, d, className, filled) {
+  const el = document.createElementNS(SVG, 'svg');
+  el.setAttribute('viewBox', viewBox);
+  el.setAttribute('class', className);
+  el.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG, 'path');
+  path.setAttribute('d', d);
+  path.setAttribute('fill', filled ? 'currentColor' : 'none');
+  if (!filled) path.setAttribute('stroke', 'currentColor');
+  el.append(path);
+  return el;
+}
+
+const FILLED = {
+  play: 'M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z',
+  next: 'M5 5v14a1 1 0 0 0 1.5.84L17 13.2V20h3V4h-3v6.8L6.5 4.16A1 1 0 0 0 5 5z',
+};
+const LINES = {
+  plus: 'M12 5v14M5 12h14', check: 'M5 12.5l4.5 4.5L19 7.5', close: 'M6 6l12 12M18 6L6 18',
+  left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5',
+  home: 'M4 11l8-7 8 7v9h-6v-6h-4v6H4z', film: 'M4 5h16v14H4zM8 5v14M16 5v14M4 12h16', tv: 'M3 7h18v12H3zM8 3l4 4 4-4',
+  grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', list: 'M4 6h16M4 12h16M4 18h10',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c.8-4 4-6 8-6s7.2 2 8 6',
+  restart: 'M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+};
+export const icon = name => (FILLED[name]
+  ? svg('0 0 24 24', FILLED[name], 'icon', true)
+  : svg('0 0 24 24', LINES[name], 'icon'));
+
+export const brandMark = () => svg('0 0 324 350', CAT_K, 'brand-k', true);
+export const brand = href => h('a.brand', { href, 'aria-label': 'Kitteviv' },
+  brandMark(), h('span', { 'aria-hidden': 'true' }, 'itteviv'));
+
+// La riga dei progressi: il gatto sta nel punto esatto in cui ti sei fermato.
+export function tail(ratio, { size = 'small', walk = false } = {}) {
+  const el = h(`span.tail.tail-${size}`, { 'aria-hidden': 'true' },
+    h('span.tail-done'), svg('82 0 218 160', CAT, 'tail-cat', true));
+  if (walk) el.classList.add('tail-walk');
+  setTail(el, ratio);
+  return el;
+}
+export function setTail(el, ratio) {
+  el.style.setProperty('--p', `${(ratio * 100).toFixed(2)}%`);
+  el.classList.toggle('tail-empty', !ratio);
+}
+
+export function clock(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  const pad = n => String(n).padStart(2, '0');
+  const hours = Math.floor(s / 3600), minutes = Math.floor(s / 60) % 60;
+  return hours ? `${hours}:${pad(minutes)}:${pad(s % 60)}` : `${minutes}:${pad(s % 60)}`;
+}
+export const timeLeft = video => tn('min_left', Math.max(1, Math.round((video.d - video.t) / 60)));
+
+// look: 'main' (azione principale) o 'soft'
+export function button(label, { look = 'soft', iconName, href, ...props } = {}) {
+  const content = [iconName && icon(iconName), h('span', {}, label)];
+  return href
+    ? h(`a.btn.btn-${look}`, { href, ...props }, content)
+    : h(`button.btn.btn-${look}`, { type: 'button', ...props }, content);
+}
+export const iconButton = (label, iconName, onclick, className = '') =>
+  h(`button.round${className && '.' + className}`, { type: 'button', 'aria-label': label, title: label, onclick }, icon(iconName));
+
+// Dentro una finestra modale il resto della pagina è bloccato: avvisi e menu vanno messi lì.
+export const topLayer = () => document.querySelector('dialog[open]') || document.body;
+
+let toastTimer;
+export function toast(text, onUndo) {
+  document.querySelector('.toast')?.remove();
+  clearTimeout(toastTimer);
+  const el = h('.toast', { role: 'status' }, h('span', {}, text),
+    onUndo && h('button', { type: 'button', onclick: () => { el.remove(); onUndo(); } }, t('undo')));
+  topLayer().append(el);
+  toastTimer = setTimeout(() => el.remove(), onUndo ? 7000 : 3000);
+}
+
+export const message = (text, retry) => h('.message', {}, h('p', {}, text),
+  retry && button(t('retry'), { iconName: 'restart', onclick: retry }));
+
+// Elenco episodi, uguale nella scheda e accanto al player.
+export function episodeRow(ep, { href, video, current, onSeen, onclick }) {
+  const name = ep.name || t('episode_n', { n: ep.episode_number });
+  const future = !isOut(ep);
+  const note = future ? t('airs_on', { d: airDate(ep) })
+    : video.ratio ? timeLeft(video)
+      : ep.runtime ? `${ep.runtime} min` : '';
+  const body = [
+    h('span.ep-still', {},
+      ep.still_path && h('img', { src: image(ep.still_path, 'w300'), alt: '', loading: 'lazy' }),
+      video.ratio ? tail(video.ratio) : null),
+    h('span.ep-text', {}, h('span.ep-name', {}, `${ep.episode_number}. ${name}`), h('span.ep-note', {}, note)),
+  ];
+  const seenLabel = t(video.seen ? 'mark_unseen' : 'mark_seen');
+  return h(`li.ep${current ? '.ep-current' : ''}${future ? '.ep-future' : ''}`, {},
+    future ? h('span.ep-link', {}, body) : h('a.ep-link', { href, onclick, 'aria-current': current && 'true' }, body),
+    !future && h(`button.ep-seen${video.seen ? '.is-seen' : ''}`,
+      { type: 'button', 'aria-label': `${seenLabel}: ${name}`, title: seenLabel, onclick: onSeen }, icon('check')));
+}

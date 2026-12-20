@@ -2,43 +2,37 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kitteviv — Accedi</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#cc1418">
+  <title>Kitteviv</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Gabarito:wght@400..700&display=swap">
+  <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/index.css">
-  <link rel="icon" type="image/x-icon" href="/img/logo.jpg">   
-
+  <link rel="icon" type="image/svg+xml" href="img/icona.svg">
 </head>
 <body>
-  <div class="bg-grid"></div>
-  <div class="bg-glow"></div>
-
-  <div class="wrap">
-    <div class="logo">KITTEVIV</div>
-    <p class="tagline">Accesso privato &middot; Solo su invito</p>
-
-    <div class="card">
-      <h2>Bentornato/a</h2>
-      <div class="field">
-        <label>Username</label>
-        <input type="text" id="u" placeholder="il tuo nome" autocomplete="username">
-      </div>
-      <div class="field">
-        <label>Password</label>
-        <input type="password" id="p" placeholder="••••••••" autocomplete="current-password">
-      </div>
-      <button class="btn" onclick="doLogin()">Entra &rarr;</button>
-      <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:0.8rem;color:#757575;cursor:pointer;">
-        <input type="checkbox" id="remember" style="accent-color:#e50914;width:15px;height:15px;cursor:pointer;">
-        <span id="remember-label">Ricordami su questo dispositivo</span>
+  <main class="door">
+    <div class="sign" id="sign"></div>
+    <form class="login" id="login" novalidate>
+      <h1 id="title"></h1>
+      <p class="intro" id="intro"></p>
+      <label class="field"><span id="user-label"></span>
+        <input class="input" id="user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="error">
       </label>
-      <div class="error" id="err">Username o password non corretti.</div>
-    </div>
-
-    <p class="note">Sito privato — accesso riservato.</p>
-  </div>
-
+      <div class="field"><label for="password" id="password-label"></label>
+        <div class="secret">
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" aria-describedby="error">
+          <button type="button" id="reveal"></button>
+        </div>
+      </div>
+      <label class="remember"><input type="checkbox" id="remember"><span id="remember-label"></span></label>
+      <p class="error" id="error" role="alert"></p>
+      <button class="btn btn-main" id="enter"></button>
+      <p class="private" id="private"></p>
+    </form>
+  </main>
   <script type="module" src="js/index.js"></script>
 </body>
 </html>
