@@ -28,18 +28,65 @@ const here = () => decodeURIComponent(location.hash.slice(1));
 // ── Barre di navigazione ──
 
 const PAGES = [['', 'home', 'home'], ['film', 'movies', 'film'], ['serie', 'shows', 'tv'], ['generi', 'genres', 'grid'], ['liste', 'lists', 'list']];
-let searchInput;
+let searchInput, genresNav;
+
+// I generi non hanno una pagina: il loro pulsante allunga la barra in alto.
+const pageLink = (hash, ...content) => (hash === 'generi'
+  ? h('button', { type: 'button', 'data-page': hash, 'aria-expanded': 'false', 'aria-controls': 'genres', onclick: e => toggleGenres(e.currentTarget) }, ...content)
+  : h('a', { href: `#${hash}`, 'data-page': hash }, ...content));
 
 function buildBars() {
   searchInput = h('input.input', { type: 'search', placeholder: t('search'), 'aria-label': t('search'), autocomplete: 'off', oninput: onSearch });
-  bar.append(
+  genresNav = h('nav.genres', { id: 'genres', 'aria-label': t('genres'), onclick: e => { if (e.target.closest('a')) closeGenres(); } });
+  bar.append(h('.bar-row', {},
     brand('#'),
-    h('nav.bar-nav', {}, PAGES.map(([hash, label]) => h('a', { href: `#${hash}`, 'data-page': hash }, t(label)))),
+    h('nav.bar-nav', {}, PAGES.map(([hash, label]) => pageLink(hash, t(label), hash === 'generi' && icon('down')))),
     h('form.search', { role: 'search', onsubmit: e => { e.preventDefault(); searchInput.blur(); } }, icon('search'), searchInput),
     iconButton(t('account'), 'user', e => openAccount(e.currentTarget)),
-  );
-  tabs.append(...PAGES.map(([hash, label, iconName]) => h('a', { href: `#${hash}`, 'data-page': hash }, icon(iconName), t(label))));
-  addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 20), { passive: true });
+  ), h('.bar-genres', {}, h('.genres-box', {}, genresNav)));
+  tabs.append(...PAGES.map(([hash, label, iconName]) => pageLink(hash, icon(iconName), t(label))));
+  const onScroll = () => document.body.classList.toggle('scrolled', scrollY > 20);
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  fillGenres();
+}
+
+async function fillGenres() {
+  try {
+    const names = Object.entries(await genreNames()).sort((a, b) => a[1].localeCompare(b[1], getLang()));
+    genresNav.replaceChildren(...names.map(([k, name]) => h('a', { href: `#genere/${k}`, 'data-genre': k }, name)));
+    markGenre();
+  } catch {
+    genresNav.replaceChildren(message(t('page_error'), fillGenres));
+  }
+}
+
+function markGenre() {
+  for (const a of genresNav.querySelectorAll('[data-genre]')) {
+    if (here() === `genere/${a.dataset.genre}`) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+}
+
+let closeGenres = () => {};
+function toggleGenres(opener) {
+  if (bar.classList.contains('genres-open')) { closeGenres(); return; }
+  closePreview();
+  const setOpen = open => {
+    bar.classList.toggle('genres-open', open);
+    for (const b of document.querySelectorAll('[aria-controls="genres"]')) b.setAttribute('aria-expanded', String(open));
+  };
+  const outside = e => { if (!e.target.closest('.genres, [aria-controls="genres"]')) closeGenres(); };
+  const escape = e => { if (e.key === 'Escape') { closeGenres(); opener.focus(); } };
+  document.addEventListener('pointerdown', outside, true);
+  document.addEventListener('keydown', escape, true);
+  closeGenres = () => {
+    setOpen(false);
+    document.removeEventListener('pointerdown', outside, true);
+    document.removeEventListener('keydown', escape, true);
+    closeGenres = () => {};
+  };
+  setOpen(true);
 }
 
 function markPage(page) {
@@ -127,13 +174,11 @@ function openPicker(anchor, title) {
 
 // ── Righe ──
 
-const card = x => h('a.card', { href: titleHref(x), 'data-title': JSON.stringify(x) },
-  picture(image(x.backdrop || x.poster, 'w500')), h('span.card-name', {}, x.name));
+// Il titolo è già stampato sulla locandina: lo scriviamo noi solo quando la locandina manca.
+const cover = (poster, backdrop, name) => [picture(poster || backdrop), !poster && h('span.card-name', {}, name)];
 
-const poster = x => h('a.poster', { href: titleHref(x) },
-  h('span.poster-image', {}, picture(image(x.poster || x.backdrop, 'w342'))),
-  h('p.poster-name', {}, x.name),
-  h('p.poster-note', {}, [t(x.type === 'tv' ? 'show' : 'movie'), x.year].filter(Boolean).join(', ')));
+const card = x => h('a.card', { href: titleHref(x), 'aria-label': x.name, 'data-title': JSON.stringify(x) },
+  cover(image(x.poster, 'w342'), image(x.backdrop, 'w500'), x.name));
 
 const rank = (x, i) => h('a.rank', { href: titleHref(x), 'aria-label': `${i + 1}. ${x.name}` },
   h('span.rank-number', { 'aria-hidden': 'true' }, String(i + 1)),
@@ -215,14 +260,20 @@ async function appendGenreRows(type, keys) {
 const itemTitle = item => ({ id: item.id, type: item.type, name: item.title });
 
 function savedCard(item, { href, video, notes = [], onRemove, removeLabel }) {
+  const art = h('span.saved-art', {}, cover(resize(item.poster, 'w342'), resize(item.backdrop, 'w500'), item.title));
+  // I titoli salvati dal vecchio sito non hanno la locandina: si chiede a TMDB.
+  if (!item.poster) {
+    titleDetails(item.type, item.id)
+      .then(d => { if (d.poster_path) art.replaceChildren(picture(image(d.poster_path, 'w342'))); })
+      .catch(() => {});
+  }
   return h('.saved', {},
-    h('a.saved-link', { href },
+    h('a.saved-link', { href, 'aria-label': [item.title, ...notes].join(', ') },
       h('span.saved-image', {},
-        picture(resize(item.backdrop || item.poster, 'w500')),
+        art,
         video?.ratio ? tail(video.ratio) : null,
         video && h('span.saved-play', {}, icon('play'))),
-      h('span.saved-name', {}, item.title),
-      h('span.saved-notes', {}, notes.map(n => h('span', {}, n)))),
+      notes.length > 0 && h('span.saved-notes', {}, notes.map(n => h('span', {}, n)))),
     iconButton(removeLabel, 'close', onRemove));
 }
 
@@ -234,7 +285,7 @@ function continueRow() {
     const left = item.type === 'tv' ? t('ep_short', video) : video.ratio ? t('stopped_at', { t: clock(video.t) }) : '';
     const right = video.ratio ? timeLeft(video) : item.next ? t('next_episode') : '';
     return savedCard(item, {
-      href: watchUrl(item.type, item.id, video.s, video.e), video, notes: [left, right],
+      href: watchUrl(item.type, item.id, video.s, video.e), video, notes: [left, right].filter(Boolean),
       removeLabel: `${t('remove_continue')}: ${item.title}`,
       onRemove: () => {
         dropFromHistory(item.type, item.id);
@@ -325,8 +376,8 @@ let turn = 0; // cambia a ogni pagina: le risposte arrivate tardi si scartano
 
 function show(page, name, ...content) {
   turn++;
-  closeFloat(); closePreview();
-  markPage(page);
+  closeFloat(); closePreview(); closeGenres();
+  markPage(page); markGenre();
   document.title = name ? `${name} – Kitteviv` : 'Kitteviv';
   view.replaceChildren(...content);
 }
@@ -353,20 +404,8 @@ function showsPage() {
   appendGenreRows('tv', Object.keys(GENRES));
 }
 
-async function genresPage() {
-  const list = h('nav.genres', { 'aria-label': t('genres') });
-  show('generi', t('genres'), head(t('genres')), list);
-  const now = turn;
-  try {
-    const names = Object.entries(await genreNames()).sort((a, b) => a[1].localeCompare(b[1], getLang()));
-    if (now === turn) list.append(...names.map(([k, name]) => h('a', { href: `#genere/${k}` }, name)));
-  } catch {
-    if (now === turn) list.replaceWith(h('.page-body', {}, message(t('page_error'), genresPage)));
-  }
-}
-
 async function genrePage(key) {
-  if (!GENRES[key]) { location.replace('#generi'); return; }
+  if (!GENRES[key]) { location.replace('#'); return; }
   const { movie, tv } = GENRES[key];
   const heading = h('h1');
   const rows = (type, id, popular, top, latest) => (id ? [
@@ -423,7 +462,7 @@ async function searchPage(query) {
   const now = turn;
   try {
     const found = await titles('/search/multi', null, { query });
-    if (now === turn) body.append(found.length ? h('.grid', {}, found.map(poster)) : message(t('no_results')));
+    if (now === turn) body.append(found.length ? h('.grid', {}, found.map(card)) : message(t('no_results')));
   } catch {
     if (now === turn) body.append(message(t('page_error'), () => searchPage(query)));
   }
@@ -612,7 +651,6 @@ function route() {
   if (page !== 'cerca' && searchInput.value) searchInput.value = '';
   if (page === 'film') moviesPage();
   else if (page === 'serie') showsPage();
-  else if (page === 'generi') genresPage();
   else if (page === 'genere') genrePage(arg);
   else if (page === 'liste') listsPage();
   else if (page === 'cerca' && arg) searchPage(arg);

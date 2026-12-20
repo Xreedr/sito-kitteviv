@@ -1,23 +1,22 @@
-/* Il logo a tutta pagina: campo rosso, gatto scuro, modulo scritto direttamente sopra. */
-body { background: var(--rosso-logo); }
+/* Il gatto rosso a tutta altezza, accanto al modulo. */
 
 .door { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; overflow: hidden; }
 .sign { align-self: stretch; position: relative; }
-.sign .brand-k { position: absolute; right: 7%; bottom: -5%; height: min(96%, 46vw); margin: 0; color: var(--vino); }
+.sign .brand-k { position: absolute; right: 7%; bottom: -5%; height: min(96%, 46vw); margin: 0; }
 
 .login { display: grid; gap: 20px; width: min(400px, 100%); padding: 40px 0; }
 .login h1 { font-size: clamp(2.5rem, 5vw, 3.75rem); }
 .intro { font-size: 1.1875rem; margin-bottom: 8px; }
 .login .field { font-weight: 600; }
-.login .input { background: var(--vino); font-weight: 400; min-height: 54px; }
+.login .input { font-weight: 400; min-height: 54px; }
 .secret { position: relative; }
 .secret .input { padding-right: 110px; }
 .secret button { position: absolute; right: 5px; top: 5px; bottom: 5px; padding: 0 14px; border-radius: 7px; font-weight: 500; color: var(--panna-spenta); }
-.secret button:hover { color: var(--panna); background: var(--velluto); }
+.secret button:hover { color: var(--panna); background: var(--mare-chiaro); }
 .remember { display: flex; align-items: center; gap: 12px; min-height: 44px; width: fit-content; cursor: pointer; font-weight: 500; }
-.remember input { width: 22px; height: 22px; accent-color: var(--vino); }
+.remember input { width: 22px; height: 22px; accent-color: var(--occhio); }
 .login .btn { min-height: 54px; }
-.error { padding: 12px 14px; border-radius: 10px; background: var(--panna); color: var(--vino); font-weight: 500; }
+.error { padding: 12px 14px; border-radius: 10px; background: var(--panna); color: var(--notte); font-weight: 500; }
 .error:empty { display: none; }
 
 @media (max-width: 860px) {
