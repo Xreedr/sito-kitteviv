@@ -339,7 +339,7 @@ function resumeHero(item) {
       button(t('details'), { href: titleHref(itemTitle(item)) }),
     ],
     line: video.ratio ? h('.hero-line', {}, tail(video.ratio, { size: 'large', walk: true }),
-      h('p', {}, h('span', {}, t('stopped_at', { t: clock(video.t) })), h('span', {}, timeLeft(video)))) : null,
+      h('p', {}, timeLeft(video))) : null,
   });
   titleDetails(item.type, item.id).then(d => {
     el.setLogo(pickLogo(d.images));
@@ -483,7 +483,7 @@ async function searchPage(query) {
 // ── Scheda del titolo ──
 
 async function openTitle(type, id) {
-  closeFloat(); closePreview();
+  closeFloat(); closePreview(); closeGenres();
   const close = iconButton(t('close'), 'close', closeTitle);
   const body = h('.sheet-body');
   const media = h('.sheet-media.skeleton');
