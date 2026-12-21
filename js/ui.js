@@ -153,3 +153,31 @@ export function episodeRow(ep, { href, video, current, onSeen, onclick }) {
     !future && h(`button.ep-seen${video.seen ? '.is-seen' : ''}`,
       { type: 'button', 'aria-label': `${seenLabel}: ${name}`, title: seenLabel, onclick: onSeen }, icon('check')));
 }
+
+// ── Tira giù per aggiornare ──
+// Nel browser il gesto c'è già. Nell'app aggiunta alla schermata Home no: lo aggiungiamo noi.
+const PULL = 80; // px da tirare per aggiornare
+export function pullToRefresh() {
+  const spin = h('.pull', { 'aria-hidden': 'true' }, icon('restart'));
+  document.body.append(spin);
+  // Un riquadro che scorre per conto suo (menu, lista episodi) e non è in cima: il gesto è suo.
+  const insideScrolled = el => { for (; el && el !== document.body; el = el.parentElement) if (el.scrollTop > 0) return true; return false; };
+  let startY = null, dist = 0;
+  const reset = () => { startY = null; dist = 0; spin.style.removeProperty('--pull'); spin.classList.remove('pull-ready'); };
+  addEventListener('touchstart', e => {
+    const ok = e.touches.length === 1 && scrollY <= 0 && !document.querySelector('dialog[open]') && !insideScrolled(e.target);
+    startY = ok ? e.touches[0].clientY : null;
+  }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (startY === null) return;
+    if (scrollY > 0) { reset(); return; }
+    dist = Math.max(0, e.touches[0].clientY - startY);
+    spin.style.setProperty('--pull', Math.min(dist, PULL * 1.5));
+    spin.classList.toggle('pull-ready', dist > PULL);
+  }, { passive: true });
+  addEventListener('touchend', () => {
+    if (dist > PULL) { spin.classList.add('pull-loading'); location.reload(); } else reset();
+  });
+  addEventListener('touchcancel', reset);
+}
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) pullToRefresh();

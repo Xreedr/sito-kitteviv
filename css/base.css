@@ -206,6 +206,18 @@ main[tabindex='-1']:focus { outline: none; }
   .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 
+/* Tira giù per aggiornare: il cerchio scende col dito e diventa oro quando basta */
+.pull {
+  position: fixed; top: calc(env(safe-area-inset-top) - 48px); left: 50%; z-index: var(--z-toast);
+  display: grid; place-items: center; width: 40px; height: 40px; margin-left: -20px; pointer-events: none;
+  border-radius: var(--r-tondo); background: var(--superficie-chiara); color: var(--testo-spento); box-shadow: var(--ombra-1);
+  translate: 0 calc(var(--pull, 0) * .8px); rotate: calc(var(--pull, 0) * 2.5deg);
+}
+.pull .icon { width: 22px; height: 22px; }
+.pull-ready, .pull-loading { color: var(--occhio); }
+.pull-loading { animation: gira .8s linear infinite; }
+@keyframes gira { to { rotate: 360deg; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
