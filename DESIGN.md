@@ -10,8 +10,8 @@ Strumento di lavoro, non un manuale. I token stanno in cima a `css/base.css`; i 
 |---|---|---|---|
 | Colore | `--notte` | `#0e0f1c` | sfondo delle pagine |
 | | `--notte-fondo` | `#080811` | player, barra in basso, livello più scuro |
-| | `--mare` / `--mare-chiaro` | `#191b2e` / `#2a2d47` | superfici / hover e superfici sopra superfici |
-| | `--panna` / `--panna-spenta` | `#eeedf5` / `#a3a6c2` | testo / testo secondario (7.1:1 su `--mare`) |
+| | `--superficie` / `--superficie-chiara` | `#191b2e` / `#2a2d47` | superfici / hover e superfici sopra superfici |
+| | `--testo` / `--testo-spento` | `#eeedf5` / `#a3a6c2` | testo / testo secondario (7.1:1 su `--superficie`) |
 | | `--gatto` | `#8e7cff` | **solo** il gatto-K e la riga dei progressi |
 | | `--occhio` / `--occhio-chiaro` | `#f4c152` / `#f8d27f` | azione principale, focus, voto, voce attiva / suo hover |
 | Spazio | `--s1` … `--s8` | 4 8 12 16 24 32 48 64px | gap, padding, margini. `--lato` e `--bar` per i bordi pagina e la barra |
@@ -20,13 +20,13 @@ Strumento di lavoro, non un manuale. I token stanno in cima a `css/base.css`; i 
 | Interlinea | `--i-titoli` `--i-compatta` `--i-testo` `--i-lungo` | 1.12 1.3 1.5 1.55 | titoli e pulsanti / etichette su due righe / testo / descrizioni |
 | Raggi | `--r-s` `--r-m` `--r-l` `--r-xl` `--r-tondo` | 6 10 14 18 999px | miniature e badge / pulsanti, campi, voci / card, menu, player / scheda / tondi e righe |
 | Elevazione | `--ombra-1` / `--ombra-2` | indaco | barra e toast / menu, anteprima, prossimo episodio |
-| Veli | `--velo-panna-1…4` | panna .07 .14 .24 .3 | hover leggero, pulsante morbido, suo hover, riga vuota |
+| Veli | `--velo-chiaro-1…4` | panna .07 .14 .24 .3 | hover leggero, pulsante morbido, suo hover, riga vuota |
 | | `--velo-notte` `--velo-fondo` `--velo-scheda` | | gradienti sulle immagini, pulsanti sopra le immagini, dietro la scheda |
 | Movimento | `--d-veloce` `--d-media` `--d-lenta` | 120 200 320ms | hover / aperture / movimenti lunghi |
 | | `--ease-uscita` / `--ease-entrata` | | ciò che appare / ciò che se ne va |
 | Livelli | `--z-anteprima` `--z-barra` `--z-menu` `--z-toast` | 15 20 80 90 | |
 
-Caratteri: **Dela Gothic One** (`--titoli`) solo per titoli e logotipo, **Gabarito** (`--testo`) per tutto il resto.
+Caratteri: **Dela Gothic One** (`--font-titoli`) solo per titoli e logotipo, **Gabarito** (`--font-testo`) per tutto il resto.
 
 ## Stati, per tutti i componenti
 
@@ -48,7 +48,7 @@ button(t('watch'), { look: 'main', iconName: 'play', onclick })
 iconButton(t('close'), 'close', onClose)
 ```
 
-**`.input` / `.select`**: campi alti 48px su `--mare`, bordo oro al focus. Errore con `aria-invalid="true"`. Sempre dentro un `<label class="field">`.
+**`.input` / `.select`**: campi alti 48px su `--superficie`, bordo oro al focus. Errore con `aria-invalid="true"`. Sempre dentro un `<label class="field">`.
 
 **`.tail`**: la riga dei progressi con il gatto. Taglie `.tail-small`, `.tail-medium`, `.tail-large`; `.tail-walk` cammina una volta all'apertura, `.tail-loop` avanti e indietro (caricamenti), `.tail-empty` senza gatto. Sempre `aria-hidden`: il minuto si scrive accanto in testo.
 ```js

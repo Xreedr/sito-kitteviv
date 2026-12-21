@@ -16,7 +16,7 @@ const PLAYER_ORIGIN = new URL(PLAYER).origin;
 const SOURCES = [
   (type, id, s, e, startAt) => {
     const url = new URL(PLAYER + (type === 'movie' ? `/movie/${id}` : `/tv/${id}/${s}/${e}`));
-    url.search = new URLSearchParams({ lang: 'it', autoplay: 'true', primaryColor: 'ff4a3d', secondaryColor: '24495b', ...(startAt && { startAt }) });
+    url.search = new URLSearchParams({ lang: 'it', autoplay: 'true', primaryColor: '8e7cff', secondaryColor: '191b2e', ...(startAt && { startAt }) });
     return url.href;
   },
   (type, id, s, e) => `https://vidsrc.to/embed/${type === 'movie' ? `movie/${id}` : `tv/${id}/${s}/${e}`}`,
