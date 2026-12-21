@@ -80,6 +80,19 @@ export function button(label, { look = 'soft', iconName, href, ...props } = {}) 
     ? h(`a.btn.btn-${look}`, { href, ...props }, content)
     : h(`button.btn.btn-${look}`, { type: 'button', ...props }, content);
 }
+// In attesa: il pulsante si blocca, dentro cammina la riga e il testo dice cosa sta succedendo.
+export function busy(btn, label) {
+  btn.disabled = true;
+  btn.setAttribute('aria-busy', 'true');
+  const line = tail(0.3);
+  line.classList.add('tail-loop');
+  btn.replaceChildren(line, h('span', {}, label));
+}
+export function ready(btn, label) {
+  btn.disabled = false;
+  btn.removeAttribute('aria-busy');
+  btn.replaceChildren(h('span', {}, label));
+}
 export const iconButton = (label, iconName, onclick, className = '') =>
   h(`button.round${className && '.' + className}`, { type: 'button', 'aria-label': label, title: label, onclick }, icon(iconName));
 

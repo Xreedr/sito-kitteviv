@@ -12,7 +12,8 @@
 .secret { position: relative; }
 .secret .input { padding-right: 110px; }
 .secret button { position: absolute; right: 5px; top: 5px; bottom: 5px; padding: 0 var(--s4); border-radius: var(--r-s); font-weight: 500; color: var(--panna-spenta); }
-.secret button:hover { color: var(--panna); background: var(--mare-chiaro); }
+@media (hover: hover) { .secret button:hover { color: var(--panna); background: var(--mare-chiaro); } }
+.secret button:active { scale: .97; }
 .remember { display: flex; align-items: center; gap: var(--s3); min-height: 44px; width: fit-content; cursor: pointer; font-weight: 500; }
 .remember input { width: 22px; height: 22px; accent-color: var(--occhio); }
 .login .btn { min-height: 54px; }

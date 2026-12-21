@@ -91,10 +91,13 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: var(--i-
   transition: background-color var(--d-veloce);
 }
 .btn-main { background: var(--occhio); color: var(--notte-fondo); }
-.btn-main:hover { background: var(--occhio-chiaro); }
 .btn-soft { background: var(--velo-panna-2); }
-.btn-soft:hover { background: var(--velo-panna-3); }
-.btn:disabled { opacity: .6; cursor: progress; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+/* In attesa: il pulsante resta leggibile e dentro cammina la riga */
+.btn[aria-busy='true'] { opacity: 1; cursor: progress; }
+.btn .tail { width: 44px; flex: none; --cat: 13px; background: color-mix(in srgb, currentColor 22%, transparent); }
+.btn .tail-done, .btn .tail-cat { background: currentColor; color: currentColor; }
+.btn .tail-cat { background: none; }
 
 .round {
   display: inline-grid; place-items: center; flex: none;
@@ -102,7 +105,7 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: var(--i-
   background: var(--velo-fondo); color: var(--panna);
   transition: background-color var(--d-veloce);
 }
-.round:hover { background: var(--mare-chiaro); }
+.round:disabled { opacity: .5; cursor: not-allowed; }
 
 /* La riga: si riempie fino al punto in cui ti sei fermato, e lì c'è il gatto */
 .tail {
@@ -122,7 +125,9 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: var(--i-
 .tail-large { --h: 7px; --cat: 48px; }
 .tail-empty .tail-cat { display: none; }
 .tail-walk { animation: cammina 1.3s cubic-bezier(.25, .7, .2, 1) .25s backwards; }
+.tail-loop { animation: avanti 1.8s ease-in-out infinite alternate; }
 @keyframes cammina { from { --p: 0%; } }
+@keyframes avanti { from { --p: 12%; } to { --p: 100%; } }
 
 /* Campi */
 .field { display: grid; gap: var(--s2); }
@@ -132,6 +137,8 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: var(--i-
 }
 .input::placeholder { color: var(--panna-spenta); opacity: 1; }
 .input:focus, .select:focus { outline: none; border-color: var(--occhio); }
+.input:disabled, .select:disabled { opacity: .5; cursor: not-allowed; }
+.input[aria-invalid='true'] { border-color: var(--panna); }
 .select {
   width: auto; appearance: none; padding-right: 42px;
   background: var(--mare) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eeedf5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 20px;
@@ -147,6 +154,8 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: var(--i-
   box-shadow: var(--ombra-1);
 }
 .toast button { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: var(--s1); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s5); }
+
 .message { display: grid; gap: var(--s4); justify-items: start; padding: var(--s5) 0; max-width: 52ch; color: var(--panna-spenta); }
 
 .meta { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); color: var(--panna-spenta); }
@@ -156,7 +165,6 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: var(--i-
 /* Episodi: nella scheda e accanto al player */
 .ep-list { display: grid; gap: var(--s1); }
 .ep { display: flex; align-items: center; border-radius: var(--r-m); }
-.ep:hover { background: var(--velo-panna-1); }
 .ep-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s4); padding: var(--s2); border-radius: var(--r-m); }
 .ep-still { position: relative; flex: none; width: 128px; aspect-ratio: 16 / 9; border-radius: var(--r-s); background: var(--mare-chiaro); }
 .ep-still img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
@@ -168,8 +176,19 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: var(--i-
 .ep-current .ep-name { font-weight: 700; }
 .ep-future { opacity: .6; }
 .ep-seen { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: var(--s1); border-radius: var(--r-tondo); color: var(--panna-spenta); } /* 7.1–8:1, prima era 2.9:1 */
-.ep-seen:hover { background: var(--velo-panna-2); color: var(--panna); }
 .ep-seen.is-seen { color: var(--occhio); }
+
+/* Il passaggio del mouse solo dove c'è un mouse: al tocco non resta acceso */
+@media (hover: hover) {
+  .btn-main:hover { background: var(--occhio-chiaro); }
+  .btn-soft:hover { background: var(--velo-panna-3); }
+  .round:hover { background: var(--mare-chiaro); }
+  .ep:hover { background: var(--velo-panna-1); }
+  .ep-seen:hover { background: var(--velo-panna-2); color: var(--panna); }
+}
+
+/* Premuto: un attimo più piccolo */
+:is(.btn, .round, .ep-link, .ep-seen):active:not(:disabled) { scale: .97; }
 
 @media (max-width: 760px) {
   :root { --bar: 64px; }

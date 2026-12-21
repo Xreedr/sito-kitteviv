@@ -2,7 +2,7 @@
 import { restoreSession, startSession, pageAfterLogin } from './session.js';
 import { t, getLang } from './i18n.js';
 import { login } from './cloud.js';
-import { brandMark } from './ui.js';
+import { brandMark, busy, ready } from './ui.js';
 
 if (restoreSession()) location.replace(pageAfterLogin());
 
@@ -33,8 +33,7 @@ el('login').addEventListener('submit', async e => {
     (name ? password : user).focus();
     return;
   }
-  enter.disabled = true;
-  enter.textContent = t('entering');
+  busy(enter, t('entering'));
   try {
     if (await login(name, password.value, el('remember').checked)) {
       startSession(name, el('remember').checked);
@@ -47,6 +46,5 @@ el('login').addEventListener('submit', async e => {
     console.error('Login:', problem);
     error.textContent = t(problem.code === 'auth/too-many-requests' ? 'login_too_many' : 'login_offline');
   }
-  enter.disabled = false;
-  enter.textContent = t('enter');
+  ready(enter, t('enter'));
 });
