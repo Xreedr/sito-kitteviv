@@ -61,7 +61,10 @@ function startPlayer(from) {
   oldWindow = frame?.contentWindow || null;
   stopCountdown();
   const loading = h('.loading', {}, tail(0.12), h('p', {}, t('player_loading')));
-  frame = h('iframe', { title: titleName() || 'Video', allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowfullscreen: true, src: SOURCES[source](type, id, s, e, startAt) });
+  frame = h('iframe', { title: titleName() || 'Video', allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowfullscreen: true,
+    // Niente popup né cambi di pagina dal player: le pubblicità che aprono schede nuove vengono fermate.
+    sandbox: 'allow-scripts allow-same-origin allow-forms allow-presentation',
+    src: SOURCES[source](type, id, s, e, startAt) });
   const ready = () => loading.remove();
   frame.addEventListener('load', ready);
   setTimeout(ready, 8000);
