@@ -22,6 +22,8 @@ const sheet = document.getElementById('sheet');
 
 const titleHref = x => `#titolo/${x.type}/${x.id}`;
 const picture = (src, props) => (src ? h('img', { src, alt: '', loading: 'lazy', ...props }) : null);
+// Quando TMDB non ha l'immagine: una locandina o uno sfondo vuoti, mai un buco.
+const EMPTY_POSTER = 'img/locandina-vuota.svg', EMPTY_BACKDROP = 'img/sfondo-vuoto.svg';
 const isTitle = hash => hash.startsWith('titolo/');
 const here = () => decodeURIComponent(location.hash.slice(1));
 
@@ -57,7 +59,7 @@ async function fillGenres() {
     genresNav.replaceChildren(...names.map(([k, name]) => h('a', { href: `#genere/${k}`, 'data-genre': k }, name)));
     markGenre();
   } catch {
-    genresNav.replaceChildren(message(t('page_error'), fillGenres));
+    genresNav.replaceChildren(message(t('page_error'), fillGenres, 'errore'));
   }
 }
 
@@ -175,14 +177,14 @@ function openPicker(anchor, title) {
 // ── Righe ──
 
 // Il titolo è già stampato sulla locandina: lo scriviamo noi solo quando la locandina manca.
-const cover = (poster, backdrop, name) => [picture(poster || backdrop), !poster && h('span.card-name', {}, name)];
+const cover = (poster, name) => [picture(poster || EMPTY_POSTER), !poster && h('span.card-name', {}, name)];
 
 const card = x => h('a.card', { href: titleHref(x), 'aria-label': x.name, 'data-title': JSON.stringify(x) },
-  cover(image(x.poster, 'w342'), image(x.backdrop, 'w500'), x.name));
+  cover(image(x.poster, 'w342'), x.name));
 
 const rank = (x, i) => h('a.rank', { href: titleHref(x), 'aria-label': `${i + 1}. ${x.name}` },
   h('span.rank-number', { 'aria-hidden': 'true' }, String(i + 1)),
-  h('span.poster-image', {}, picture(image(x.poster || x.backdrop, 'w342'))));
+  h('span.poster-image', {}, cover(image(x.poster, 'w342'), x.name)));
 
 function rail(items) {
   const track = h('.track', {}, items);
@@ -218,7 +220,7 @@ function row(title, fetchTitles, draw = card) {
       if (!found.length) section.remove();
       else body.replaceChildren(rail(found.map(draw)));
     } catch {
-      const again = message(t('row_error'), section.load);
+      const again = message(t('row_error'), section.load, 'errore');
       again.style.margin = '0 var(--lato)';
       body.replaceChildren(again);
     }
@@ -260,7 +262,7 @@ async function appendGenreRows(type, keys) {
 const itemTitle = item => ({ id: item.id, type: item.type, name: item.title });
 
 function savedCard(item, { href, video, notes = [], onRemove, removeLabel }) {
-  const art = h('span.saved-art', {}, cover(resize(item.poster, 'w342'), resize(item.backdrop, 'w500'), item.title));
+  const art = h('span.saved-art', {}, cover(resize(item.poster, 'w342'), item.title));
   // I titoli salvati dal vecchio sito non hanno la locandina: si chiede a TMDB.
   if (!item.poster) {
     titleDetails(item.type, item.id)
@@ -301,7 +303,7 @@ function continueRow() {
 
 function heroFrame({ name, backdrop, text, actions, line }) {
   const heading = h('h1', {}, name);
-  const pic = h('.hero-image', {}, picture(backdrop, { loading: 'eager', fetchpriority: 'high' }));
+  const pic = h('.hero-image', {}, picture(backdrop || EMPTY_BACKDROP, { loading: 'eager', fetchpriority: 'high' }));
   const el = h('section.hero', { id: 'hero' }, pic, heading, text, h('.actions', {}, actions), line);
   el.setLogo = logo => {
     if (!logo) return;
@@ -362,7 +364,7 @@ async function refreshTop() {
   else {
     const top = await trendingToday().catch(() => null);
     if (now !== turn) return;
-    fresh = top?.length ? trendingHero(top[0]) : h('section.page-head', { id: 'hero' }, message(t('page_error'), refreshTop));
+    fresh = top?.length ? trendingHero(top[0]) : h('section.page-head', { id: 'hero' }, message(t('page_error'), refreshTop, 'errore'));
   }
   document.getElementById('hero').replaceWith(fresh);
   document.getElementById('continue')?.remove();
@@ -443,7 +445,7 @@ function listsPage() {
 
   const lists = getLists();
   show('liste', t('my_lists'), head(t('my_lists')),
-    h('.page-body', {}, form, !lists.length && message(t('no_lists'))),
+    h('.page-body', {}, form, !lists.length && message(t('no_lists'), null, 'lista-vuota')),
     ...lists.map(list => h('section.row', {},
       h('.row-head', {}, h('h2', {}, list.name),
         iconButton(`${t('delete_list')}: ${list.name}`, 'trash', () => undoable(t('list_deleted', { name: list.name }),
@@ -452,7 +454,7 @@ function listsPage() {
         href: titleHref(itemTitle(item)),
         removeLabel: t('remove_from', { title: item.title, name: list.name }),
         onRemove: () => undoable(t('removed_from', { name: list.name }), () => toggleInList(list.id, item)),
-      }))) : message(t('empty_list')))));
+      }))) : message(t('empty_list'), null, 'lista-vuota'))));
 }
 
 async function searchPage(query) {
@@ -462,9 +464,9 @@ async function searchPage(query) {
   const now = turn;
   try {
     const found = await titles('/search/multi', null, { query });
-    if (now === turn) body.append(found.length ? h('.grid', {}, found.map(card)) : message(t('no_results')));
+    if (now === turn) body.append(found.length ? h('.grid', {}, found.map(card)) : message(t('no_results'), null, 'nessun-risultato'));
   } catch {
-    if (now === turn) body.append(message(t('page_error'), () => searchPage(query)));
+    if (now === turn) body.append(message(t('page_error'), () => searchPage(query), 'errore'));
   }
 }
 
@@ -482,7 +484,7 @@ async function openTitle(type, id) {
 
   let d;
   try { d = await titleDetails(type, id); } catch {
-    if (sheet.dataset.title === me) body.append(message(t('page_error'), () => openTitle(type, id)));
+    if (sheet.dataset.title === me) body.append(message(t('page_error'), () => openTitle(type, id), 'errore'));
     return;
   }
   if (sheet.dataset.title !== me || !sheet.open) return;
@@ -496,7 +498,7 @@ async function openTitle(type, id) {
   sheet.setAttribute('aria-label', name);
 
   media.classList.remove('skeleton');
-  media.append(...[picture(image(d.backdrop_path || d.poster_path, 'w1280'), { loading: 'eager' }),
+  media.append(...[picture(image(d.backdrop_path, 'w1280') || EMPTY_BACKDROP, { loading: 'eager' }),
     h('.sheet-title', {}, h('h2', {}, logo ? h('img', { src: logo, alt: name }) : name))].filter(Boolean));
 
   const top = h('div');
@@ -548,7 +550,7 @@ function episodesBlock(d, id, onChange) {
     try {
       const episodes = await seasonEpisodes(id, wanted);
       if (wanted !== season) return;
-      if (!episodes.length) { list.replaceChildren(h('li', {}, message(t('no_episodes')))); return; }
+      if (!episodes.length) { list.replaceChildren(h('li', {}, message(t('no_episodes'), null, 'nessun-risultato'))); return; }
       const current = findInHistory('tv', id);
       list.replaceChildren(...episodes.map(ep => {
         const video = getVideo('tv', id, wanted, ep.episode_number);
@@ -558,7 +560,7 @@ function episodesBlock(d, id, onChange) {
           onSeen: () => { setSeen('tv', id, wanted, ep.episode_number, !video.seen); draw(); onChange(); },
         });
       }));
-    } catch { list.replaceChildren(h('li', {}, message(t('row_error'), draw))); }
+    } catch { list.replaceChildren(h('li', {}, message(t('row_error'), draw, 'errore'))); }
   };
   draw();
 
@@ -588,7 +590,7 @@ function closePreview() {
 function openPreview(anchor, x) {
   closePreview();
   const a = anchor.getBoundingClientRect(), width = 348;
-  const media = h('a.preview-media', { href: titleHref(x), tabindex: -1 }, picture(image(x.backdrop || x.poster, 'w500')));
+  const media = h('a.preview-media', { href: titleHref(x), tabindex: -1 }, picture(image(x.backdrop, 'w500') || EMPTY_BACKDROP));
   const v = playTarget(x.type, x.id);
   const el = preview = h('.preview', { onmouseleave: closePreview }, media,
     h('.preview-body', {}, h('h3', {}, x.name),

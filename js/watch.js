@@ -226,7 +226,7 @@ async function drawEpisodes(scroll) {
     }));
     const current = list.querySelector('.ep-current');
     list.scrollTop = scroll ? (current ? current.offsetTop - list.offsetTop - 60 : 0) : at;
-  } catch { list.replaceChildren(h('li', {}, message(t('row_error'), () => drawEpisodes(scroll)))); }
+  } catch { list.replaceChildren(h('li', {}, message(t('row_error'), () => drawEpisodes(scroll), 'errore'))); }
 }
 
 function inPlace(ev, season, number) {
@@ -270,7 +270,7 @@ async function loadInfo() {
     drawInfo();
     drawEpisodes(true);
   } catch {
-    if (wanted === `${s}/${e}`) info.append(message(t('page_error'), loadInfo));
+    if (wanted === `${s}/${e}`) info.append(message(t('page_error'), loadInfo, 'errore'));
   }
 }
 

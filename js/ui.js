@@ -109,7 +109,10 @@ export function toast(text, onUndo) {
   toastTimer = setTimeout(() => el.remove(), onUndo ? 7000 : 3000);
 }
 
-export const message = (text, retry) => h('.message', {}, h('p', {}, text),
+// art: 'lista-vuota', 'nessun-risultato' o 'errore' (in img/), facoltativa.
+export const message = (text, retry, art) => h('.message', {},
+  art && h('img.message-art', { src: `img/${art}.svg`, alt: '', width: 200, height: 150 }),
+  h('p', {}, text),
   retry && button(t('retry'), { iconName: 'restart', onclick: retry }));
 
 // Elenco episodi, uguale nella scheda e accanto al player.
@@ -121,7 +124,7 @@ export function episodeRow(ep, { href, video, current, onSeen, onclick }) {
       : ep.runtime ? `${ep.runtime} min` : '';
   const body = [
     h('span.ep-still', {},
-      ep.still_path && h('img', { src: image(ep.still_path, 'w300'), alt: '', loading: 'lazy' }),
+      h('img', { src: image(ep.still_path, 'w300') || 'img/sfondo-vuoto.svg', alt: '', loading: 'lazy' }),
       video.ratio ? tail(video.ratio) : null),
     h('span.ep-text', {}, h('span.ep-name', {}, `${ep.episode_number}. ${name}`), h('span.ep-note', {}, note)),
   ];

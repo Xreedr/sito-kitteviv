@@ -157,6 +157,7 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: var(--i-
 .actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s5); }
 
 .message { display: grid; gap: var(--s4); justify-items: start; padding: var(--s5) 0; max-width: 52ch; color: var(--panna-spenta); }
+.message-art { width: 200px; height: auto; }
 
 .meta { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); color: var(--panna-spenta); }
 .meta-rating { color: var(--occhio); font-weight: 600; }
