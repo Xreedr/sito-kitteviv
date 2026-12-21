@@ -4,23 +4,23 @@
 .sign { align-self: stretch; position: relative; }
 .sign .brand-k { position: absolute; right: 7%; bottom: -5%; height: min(96%, 46vw); margin: 0; }
 
-.login { display: grid; gap: 20px; width: min(400px, 100%); padding: 40px 0; }
-.login h1 { font-size: clamp(2.5rem, 5vw, 3.75rem); }
-.intro { font-size: 1.1875rem; margin-bottom: 8px; }
+.login { display: grid; gap: var(--s5); width: min(400px, 100%); padding: var(--s7) 0; }
+.login h1 { font-size: var(--t-3xl); }
+.intro { font-size: var(--t-l); margin-bottom: var(--s2); }
 .login .field { font-weight: 600; }
 .login .input { font-weight: 400; min-height: 54px; }
 .secret { position: relative; }
 .secret .input { padding-right: 110px; }
-.secret button { position: absolute; right: 5px; top: 5px; bottom: 5px; padding: 0 14px; border-radius: 7px; font-weight: 500; color: var(--panna-spenta); }
+.secret button { position: absolute; right: 5px; top: 5px; bottom: 5px; padding: 0 var(--s4); border-radius: var(--r-s); font-weight: 500; color: var(--panna-spenta); }
 .secret button:hover { color: var(--panna); background: var(--mare-chiaro); }
-.remember { display: flex; align-items: center; gap: 12px; min-height: 44px; width: fit-content; cursor: pointer; font-weight: 500; }
+.remember { display: flex; align-items: center; gap: var(--s3); min-height: 44px; width: fit-content; cursor: pointer; font-weight: 500; }
 .remember input { width: 22px; height: 22px; accent-color: var(--occhio); }
 .login .btn { min-height: 54px; }
-.error { padding: 12px 14px; border-radius: 10px; background: var(--panna); color: var(--notte); font-weight: 500; }
+.error { padding: var(--s3) var(--s4); border-radius: var(--r-m); background: var(--panna); color: var(--notte); font-weight: 500; }
 .error:empty { display: none; }
 
 @media (max-width: 860px) {
-  .door { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(170px, 34dvh) auto; align-items: start; padding: 0 24px; }
+  .door { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(170px, 34dvh) auto; align-items: start; padding: 0 var(--s5); }
   .sign .brand-k { right: auto; left: 50%; translate: -50% 0; bottom: 0; height: 88%; }
-  .login { margin: 0 auto; padding: 24px 0 40px; gap: 16px; }
+  .login { margin: 0 auto; padding: var(--s5) 0 var(--s7); gap: var(--s4); }
 }
