@@ -1,4 +1,4 @@
-/* Il gatto rosso a tutta altezza, accanto al modulo. */
+/* Il gatto a tutta altezza, accanto al modulo. */
 
 .door { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; overflow: hidden; }
 .sign { align-self: stretch; position: relative; }

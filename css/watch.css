@@ -2,7 +2,7 @@ body { background: var(--notte-fondo); }
 
 .top { display: flex; align-items: center; justify-content: space-between; height: var(--bar); padding: 0 var(--lato); }
 .back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px 8px 8px; margin-left: -8px; border-radius: 8px; font-weight: 500; }
-.back:hover { background: rgb(241 240 230 / .12); }
+.back:hover { background: rgb(238 237 245 / .12); }
 
 .room { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 0 var(--lato) 72px; max-width: 1900px; margin: 0 auto; }
 

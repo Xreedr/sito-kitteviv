@@ -1,13 +1,13 @@
 /* Colori, caratteri e componenti comuni a tutte le pagine. */
 :root {
-  --notte: #0b1e29;       /* sfondo: petrolio scuro, il colore opposto al rosso del gatto */
-  --notte-fondo: #06121a;
-  --mare: #153140;        /* superfici */
-  --mare-chiaro: #24495b;
-  --panna: #f1f0e6;       /* testo */
-  --panna-spenta: #a5bcc4;
-  --rosso: #ff4a3d;       /* solo il gatto e la sua riga */
-  --occhio: #ffc53d;      /* occhio di gatto: azione principale, focus e voto */
+  --notte: #0e0f1c;       /* sfondo: notte indaco */
+  --notte-fondo: #080811;
+  --mare: #191b2e;        /* superfici */
+  --mare-chiaro: #2a2d47;
+  --panna: #eeedf5;       /* testo */
+  --panna-spenta: #a3a6c2;
+  --gatto: #8e7cff;       /* lavanda: solo il gatto e la sua riga */
+  --occhio: #f4c152;      /* oro, occhio di gatto: azione principale, focus e voto */
 
   --titoli: 'Dela Gothic One', 'Arial Black', sans-serif;
   --testo: 'Gabarito', system-ui, sans-serif;
@@ -42,7 +42,7 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: 1.12; te
 
 /* Marchio: la K è il gatto */
 .brand { display: inline-flex; align-items: flex-end; font: 400 1.5rem/1 var(--titoli); letter-spacing: -0.02em; }
-.brand-k { height: 1.12em; width: auto; color: var(--rosso); margin: 0 -0.06em 0.02em 0; }
+.brand-k { height: 1.12em; width: auto; color: var(--gatto); margin: 0 -0.06em 0.02em 0; }
 
 /* Pulsanti */
 .btn {
@@ -53,15 +53,15 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: 1.12; te
   transition: background-color .15s;
 }
 .btn-main { background: var(--occhio); color: var(--notte-fondo); }
-.btn-main:hover { background: #ffd770; }
-.btn-soft { background: rgb(241 240 230 / .14); }
-.btn-soft:hover { background: rgb(241 240 230 / .24); }
+.btn-main:hover { background: #f8d27f; }
+.btn-soft { background: rgb(238 237 245 / .14); }
+.btn-soft:hover { background: rgb(238 237 245 / .24); }
 .btn:disabled { opacity: .6; cursor: progress; }
 
 .round {
   display: inline-grid; place-items: center; flex: none;
   width: 44px; height: 44px; border-radius: 50%;
-  background: rgb(6 18 26 / .78); color: var(--panna);
+  background: rgb(8 8 17 / .78); color: var(--panna);
   transition: background-color .15s;
 }
 .round:hover { background: var(--mare-chiaro); }
@@ -71,13 +71,13 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: 1.12; te
   --h: 4px; --cat: 15px;
   position: relative; display: block;
   height: var(--h); border-radius: 99px;
-  background: rgb(241 240 230 / .3);
+  background: rgb(238 237 245 / .3);
 }
-.tail-done { position: absolute; inset: 0 auto 0 0; width: var(--p); border-radius: inherit; background: var(--rosso); }
+.tail-done { position: absolute; inset: 0 auto 0 0; width: var(--p); border-radius: inherit; background: var(--gatto); }
 .tail-cat {
   position: absolute; bottom: calc(var(--h) - 1px);
   left: max(calc(var(--cat) * 1.3625), var(--p));
-  height: var(--cat); width: auto; color: var(--rosso);
+  height: var(--cat); width: auto; color: var(--gatto);
   transform: translateX(-100%);
 }
 .tail-medium { --h: 5px; --cat: 26px; }
@@ -96,7 +96,7 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: 1.12; te
 .input:focus, .select:focus { outline: none; border-color: var(--occhio); }
 .select {
   width: auto; appearance: none; padding-right: 42px;
-  background: var(--mare) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f1f0e6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 20px;
+  background: var(--mare) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eeedf5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 20px;
 }
 .select option { background: var(--mare); color: var(--panna); }
 
@@ -118,7 +118,7 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: 1.12; te
 /* Episodi: nella scheda e accanto al player */
 .ep-list { display: grid; gap: 4px; }
 .ep { display: flex; align-items: center; border-radius: 10px; }
-.ep:hover { background: rgb(241 240 230 / .07); }
+.ep:hover { background: rgb(238 237 245 / .07); }
 .ep-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 8px; border-radius: 10px; }
 .ep-still { position: relative; flex: none; width: 128px; aspect-ratio: 16 / 9; border-radius: 6px; background: var(--mare-chiaro); }
 .ep-still img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
@@ -129,8 +129,8 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: 1.12; te
 .ep-current { background: var(--mare); }
 .ep-current .ep-name { font-weight: 700; }
 .ep-future { opacity: .6; }
-.ep-seen { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: 4px; border-radius: 50%; color: rgb(241 240 230 / .35); }
-.ep-seen:hover { background: rgb(241 240 230 / .12); color: var(--panna); }
+.ep-seen { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: 4px; border-radius: 50%; color: rgb(238 237 245 / .35); }
+.ep-seen:hover { background: rgb(238 237 245 / .12); color: var(--panna); }
 .ep-seen.is-seen { color: var(--occhio); }
 
 @media (max-width: 760px) {
