@@ -80,6 +80,9 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: var(--i-
 
 /* Marchio: la K è il gatto */
 .brand { display: inline-flex; align-items: flex-end; font: 400 1.5rem/1 var(--titoli); letter-spacing: -0.02em; }
+/* Zona da toccare di almeno 44px senza cambiare l'impaginazione */
+a.brand { position: relative; }
+a.brand::after { content: ''; position: absolute; inset: -9px -6px; }
 .brand-k { height: 1.12em; width: auto; color: var(--gatto); margin: 0 -0.06em 0.02em 0; }
 
 /* Pulsanti */
@@ -153,7 +156,12 @@ h1, h2, h3 { font-family: var(--titoli); font-weight: 400; line-height: var(--i-
   background: var(--panna); color: var(--notte); border-radius: var(--r-m); font-weight: 500;
   box-shadow: var(--ombra-1);
 }
-.toast button { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: var(--s1); }
+.toast button { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0 var(--s2); }
+
+.skip { position: fixed; top: var(--s3); left: var(--s3); z-index: calc(var(--z-toast) + 1); padding: var(--s3) var(--s4); border-radius: var(--r-m); background: var(--occhio); color: var(--notte-fondo); font-weight: 700; translate: 0 -200%; }
+.skip:focus { translate: 0; }
+main[tabindex='-1']:focus { outline: none; }
+.help { color: var(--panna-spenta); font-weight: 400; font-size: var(--t-s); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s5); }
 
 .message { display: grid; gap: var(--s4); justify-items: start; padding: var(--s5) 0; max-width: 52ch; color: var(--panna-spenta); }

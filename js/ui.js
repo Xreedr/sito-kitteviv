@@ -97,15 +97,34 @@ export const iconButton = (label, iconName, onclick, className = '') =>
   h(`button.round${className && '.' + className}`, { type: 'button', 'aria-label': label, title: label, onclick }, icon(iconName));
 
 // Dentro una finestra modale il resto della pagina è bloccato: avvisi e menu vanno messi lì.
+// "Salta al contenuto": primo elemento di ogni pagina, visibile solo col focus.
+{
+  const main = document.querySelector('main');
+  if (main) {
+    main.id ||= 'contenuto';
+    if (!main.hasAttribute('tabindex')) main.tabIndex = -1;
+    document.body.prepend(h('a.skip', { href: `#${main.id}`, onclick: e => { e.preventDefault(); main.focus(); } }, t('skip_to_content')));
+  }
+}
+
 export const topLayer = () => document.querySelector('dialog[open]') || document.body;
+
+// Gli avvisi entrano in una zona che esiste già, così i lettori di schermo li leggono.
+const liveArea = layer => {
+  let area = layer.querySelector(':scope > .toast-area');
+  if (!area) layer.append(area = h('.toast-area', { role: 'status', 'aria-live': 'polite' }));
+  return area;
+};
+liveArea(document.body);
 
 let toastTimer;
 export function toast(text, onUndo) {
   document.querySelector('.toast')?.remove();
   clearTimeout(toastTimer);
-  const el = h('.toast', { role: 'status' }, h('span', {}, text),
+  const el = h('.toast', {}, h('span', {}, text),
     onUndo && h('button', { type: 'button', onclick: () => { el.remove(); onUndo(); } }, t('undo')));
-  topLayer().append(el);
+  const area = liveArea(topLayer());
+  setTimeout(() => area.append(el), 30);
   toastTimer = setTimeout(() => el.remove(), onUndo ? 7000 : 3000);
 }
 

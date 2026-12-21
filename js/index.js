@@ -11,7 +11,7 @@ const user = el('user'), password = el('password'), error = el('error'), enter =
 
 const texts = {
   title: 'login_title', intro: 'login_intro', 'user-label': 'username', 'password-label': 'password',
-  'remember-label': 'remember', enter: 'enter', private: 'private_site', reveal: 'show_password',
+  'remember-label': 'remember', enter: 'enter', 'user-help': 'username_help', private: 'private_site', reveal: 'show_password',
 };
 for (const [id, name] of Object.entries(texts)) el(id).textContent = t(name);
 document.documentElement.lang = getLang().slice(0, 2);
@@ -28,6 +28,7 @@ el('login').addEventListener('submit', async e => {
   e.preventDefault();
   const name = user.value.trim().toLowerCase();
   error.textContent = '';
+  user.removeAttribute('aria-invalid'); password.removeAttribute('aria-invalid');
   if (!name || !password.value) {
     error.textContent = t('login_empty');
     (name ? password : user).focus();
@@ -41,6 +42,7 @@ el('login').addEventListener('submit', async e => {
       return;
     }
     error.textContent = t('login_wrong');
+    user.setAttribute('aria-invalid', 'true'); password.setAttribute('aria-invalid', 'true');
     password.select();
   } catch (problem) {
     console.error('Login:', problem);

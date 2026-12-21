@@ -196,6 +196,16 @@ function rail(items) {
     next.disabled = track.scrollLeft + track.clientWidth > track.scrollWidth - 8;
   };
   track.addEventListener('scroll', update, { passive: true });
+  // Frecce sinistra e destra: il focus passa al titolo accanto.
+  track.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const all = [...track.children];
+    const pos = all.findIndex(x => x.contains(document.activeElement));
+    const target = all[pos + (e.key === 'ArrowRight' ? 1 : -1)];
+    if (pos < 0 || !target) return;
+    e.preventDefault();
+    (target.matches('a, button') ? target : target.querySelector('a, button'))?.focus();
+  });
   new ResizeObserver(update).observe(track);
   return h('.rail', {}, track, prev, next);
 }
@@ -478,7 +488,7 @@ async function openTitle(type, id) {
   const body = h('.sheet-body');
   const media = h('.sheet-media.skeleton');
   sheet.replaceChildren(close, media, body);
-  if (!sheet.open) sheet.showModal();
+  if (!sheet.open) { opener = document.activeElement; sheet.showModal(); }
   sheet.scrollTop = 0;
   const me = sheet.dataset.title = `${type}/${id}`;
 
@@ -508,11 +518,11 @@ async function openTitle(type, id) {
     const label = tv ? t(v.resumeAt ? 'resume_ep' : 'watch_ep', v)
       : v.resumeAt ? t('resume_from', { t: clock(v.resumeAt) }) : t('watch');
     top.replaceChildren(...[
-      v.ratio ? h('.sheet-line', {}, tail(v.ratio, { size: 'medium' }), h('span', {}, timeLeft(v))) : null,
       h('.actions', {},
         button(label, { look: 'main', iconName: 'play', href: watchUrl(type, id, v.s, v.e) }),
         button(t('add_to_list'), { iconName: 'plus', onclick: e => openPicker(e.currentTarget, title) }),
         trailer && button(t('trailer'), { iconName: 'film', onclick: () => playTrailer(media, trailer) })),
+      v.ratio ? h('.sheet-line', {}, tail(v.ratio, { size: 'medium' }), h('span', {}, timeLeft(v))) : null,
     ].filter(Boolean));
   };
   drawTop();
@@ -571,6 +581,13 @@ function episodesBlock(d, id, onChange) {
 
 // Chiudere la scheda riporta alla pagina sotto, anche con il tasto Indietro.
 let titleOpenedHere = false;
+let opener = null; // da dove si è aperta la scheda: il focus ci torna alla chiusura
+function focusOpener() {
+  const back = opener; opener = null;
+  const href = back?.getAttribute?.('href');
+  const el = back?.isConnected ? back : href && view.querySelector(`a[href="${CSS.escape(href)}"]`);
+  el?.focus({ preventScroll: true });
+}
 function closeTitle() {
   if (titleOpenedHere) history.back();
   else { history.replaceState(null, '', '#'); route(); }
@@ -643,7 +660,7 @@ function route() {
     sheet.replaceChildren(); // ferma il trailer
     delete sheet.dataset.title;
     if (hash === shown) {
-      if (hash === 'liste') listsPage(); else refreshTop();
+      if (hash === 'liste') { listsPage(); focusOpener(); } else refreshTop().then(focusOpener);
       return;
     }
   }

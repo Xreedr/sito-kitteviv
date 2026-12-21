@@ -182,10 +182,11 @@ function drawInfo() {
       button(t(video.seen ? 'mark_unseen' : 'mark_seen'), { iconName: video.seen ? 'close' : 'check', onclick: () => { setSeen(type, id, s, e, !video.seen); drawInfo(); drawEpisodes(); } }),
       button(t('details'), { href: `home.html#titolo/${type}/${id}` })),
     h('.sources', {}, h('span', { id: 'source-label' }, t('source')),
-      h('div', { role: 'group', 'aria-labelledby': 'source-label' }, SOURCES.map((_, i) => h('button', {
+      h('div', { role: 'group', 'aria-labelledby': 'source-label', 'aria-describedby': 'source-note' }, SOURCES.map((_, i) => h('button', {
         type: 'button', 'aria-pressed': String(i === source),
         onclick: () => { if (i === source) return; store(); source = i; line = null; drawInfo(); startPlayer(); },
-      }, i ? t('source_n', { n: i + 1 }) : 'VixSrc')))),
+      }, i ? t('source_n', { n: i + 1 }) : 'VixSrc'))),
+      h('p.note', { id: 'source-note' }, t('sources_note'))),
     h('.meta', {},
       d.vote_average ? h('span.meta-rating', {}, `★ ${d.vote_average.toFixed(1)}`) : null,
       h('span', {}, (d.release_date || d.first_air_date || '').slice(0, 4)),
