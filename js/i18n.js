@@ -34,6 +34,7 @@ const TEXT = {
   genres: ['Generi', 'Genres', 'Genres', 'Géneros', 'Genres'],
   lists: ['Liste', 'Lists', 'Listes', 'Listas', 'Listen'],
   search: ['Cerca un film o una serie', 'Search movies and shows', 'Chercher un film ou une série', 'Buscar una película o serie', 'Film oder Serie suchen'],
+  search_short: ['Film o serie', 'Movies or shows', 'Films ou séries', 'Películas o series', 'Film oder Serie'],
   account: ['Profilo', 'Account', 'Profil', 'Perfil', 'Profil'],
   language: ['Lingua', 'Language', 'Langue', 'Idioma', 'Sprache'],
   tv_view: ['Attiva vista TV', 'Turn on TV view', 'Activer la vue TV', 'Activar vista de TV', 'TV-Ansicht einschalten'],

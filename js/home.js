@@ -38,7 +38,7 @@ const pageLink = (hash, ...content) => (hash === 'generi'
   : h('a', { href: `#${hash}`, 'data-page': hash }, ...content));
 
 function buildBars() {
-  searchInput = h('input.input', { type: 'search', placeholder: t('search'), 'aria-label': t('search'), autocomplete: 'off', enterkeyhint: 'search',
+  searchInput = h('input.input', { type: 'search', placeholder: t('search_short'), 'aria-label': t('search'), autocomplete: 'off', enterkeyhint: 'search',
     oninput: onSearch,
     // Un tocco sul campo vuoto apre le ricerche recenti. Con Tab no: il focus da solo non cambia pagina.
     onclick: () => { if (!searchInput.value && here() !== 'cerca') location.hash = '#cerca'; },
