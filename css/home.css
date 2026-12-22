@@ -253,3 +253,16 @@ main { padding-bottom: var(--s8); min-height: 100dvh; outline: none; }
   .sheet-body { padding: 0 var(--lato) var(--s7); }
   .sheet .actions .btn { flex: 1 1 auto; }
 }
+
+/* ── Vista TV ── */
+.tv :is(.card, .saved) { width: 12.5vw; }
+.tv .grid { grid-template-columns: repeat(auto-fill, minmax(11.5vw, 1fr)); gap: var(--s5); }
+.tv .grid .card { width: auto; }
+.tv .rank .poster-image { width: 10.5vw; }
+.tv .track { gap: var(--s5); padding-block: var(--s5); scroll-snap-type: none; }
+.tv .rail .arrow.arrow { display: none; }
+.tv :is(.card, .saved, .rank) { transition: scale var(--d-media) var(--ease-uscita); }
+.tv :is(.card:focus-visible, .rank:focus-visible, .saved:focus-within) { scale: 1.06; z-index: 2; }
+.tv .saved > .round { opacity: 0; }
+.tv .saved > .round:focus-visible { opacity: 1; }
+.tv .search { max-width: 26vw; }

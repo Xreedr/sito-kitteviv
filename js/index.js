@@ -3,6 +3,7 @@ import { restoreSession, startSession, pageAfterLogin } from './session.js';
 import { t, getLang } from './i18n.js';
 import { login } from './cloud.js';
 import { brandMark, busy, ready } from './ui.js';
+import './remote.js';
 
 if (restoreSession()) location.replace(pageAfterLogin());
 

@@ -97,3 +97,9 @@ tail(0.42, { size: 'large', walk: true })
 | Animazione solo quando risponde a un gesto | Entrate animate su ogni sezione |
 | Testi in `js/i18n.js`, in 5 lingue | Testi scritti nel codice |
 | Hover dentro `@media (hover: hover)` | Hover che resta acceso al tocco |
+
+## Vista TV
+
+Si accende da sola quando il browser dice di essere una TV, dal menu del profilo, o aprendo una pagina con `?tv=1` (`?tv=0` la spegne). Aggiunge la classe `tv` a `<html>`: testi e locandine crescono con lo schermo e l'elemento scelto ha il bordo oro e si ingrandisce.
+
+Le frecce sono in `js/remote.js` e trovano da sole link, pulsanti e campi visibili: un componente nuovo non deve fare niente, basta che sia un vero `<a>` o `<button>`.

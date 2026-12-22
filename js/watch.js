@@ -6,6 +6,7 @@ import {
   getVideo, saveVideo, setSeen, isFinished, playTarget, findInHistory, putInHistory, dropFromHistory, watchUrl, sync, syncSoon,
 } from './store.js';
 import { h, icon, brand, tail, setTail, clock, timeLeft, button, message, episodeRow } from './ui.js';
+import { isTV } from './remote.js';
 
 requireSession();
 
@@ -66,6 +67,7 @@ function startPlayer(from) {
   frame.addEventListener('load', ready);
   setTimeout(ready, 8000);
   screen.replaceChildren(frame, loading);
+  if (document.fullscreenElement === screen) frame.focus();
   drawProgress();
 }
 
@@ -144,7 +146,25 @@ function startCountdown() {
   screen.append(h('.up-next', { role: 'dialog', 'aria-label': t('next_episode') },
     h('h2', {}, next.name || t('ep_long', next)), label,
     h('.actions', {}, button(t('play_now'), { look: 'main', iconName: 'play', onclick: go }), button(t('stay'), { onclick: stopCountdown }))));
+  if (isTV()) screen.querySelector('.up-next .btn-main').focus();
   countdown = setInterval(() => { left--; if (left) label.textContent = t('next_in', { n: left }); else go(); }, 1000);
+}
+
+// ── Telecomando ──
+// Una volta dentro il player le frecce sono sue e non tornano più alla pagina. Per questo sulla TV
+// ci si ferma sul riquadro: OK apre a schermo intero, Indietro ne esce e la selezione torna qui.
+if (isTV()) {
+  screen.tabIndex = 0;
+  screen.setAttribute('role', 'button');
+  screen.setAttribute('aria-label', t('open_player'));
+  screen.addEventListener('keydown', ev => {
+    if (ev.key !== 'Enter' || ev.target !== screen) return;
+    ev.preventDefault();
+    // Se la TV non concede lo schermo intero, il player riceve comunque i tasti.
+    screen.requestFullscreen?.().catch(() => {});
+    frame?.focus();
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) screen.focus(); });
 }
 
 // ── Riga dei progressi ──

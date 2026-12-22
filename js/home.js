@@ -13,6 +13,7 @@ import { searchTitles, searchWithYear, correct, searchPerson } from './search.js
 import {
   h, icon, brand, tail, clock, timeLeft, button, iconButton, toast, topLayer, message, episodeRow,
 } from './ui.js';
+import { isTV, setTV } from './remote.js';
 
 requireSession();
 
@@ -153,6 +154,7 @@ function openAccount(anchor) {
   openFloat(anchor,
     h('p.float-title', {}, currentUser()),
     h('label.field', {}, t('language'), select),
+    button(t(isTV() ? 'tv_view_off' : 'tv_view'), { iconName: 'tv', onclick: () => { setTV(!isTV()); closeFloat(); anchor.focus(); } }),
     button(t('logout'), { onclick: logout }));
 }
 
@@ -646,6 +648,8 @@ async function openTitle(type, id) {
       d.number_of_seasons ? h('span', {}, tn('seasons', d.number_of_seasons)) : null,
       h('span', {}, (d.genres || []).map(g => g.name).join(', '))),
     h('p.sheet-overview', {}, d.overview || t('no_overview')));
+  // Con il telecomando si parte da "Guarda", non dalla X.
+  if (isTV() && (document.activeElement === close || !sheet.contains(document.activeElement))) top.querySelector('.btn-main').focus({ preventScroll: true });
   if (type === 'tv') body.append(episodesBlock(d, id, drawTop));
 }
 

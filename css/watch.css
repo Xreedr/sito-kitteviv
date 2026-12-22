@@ -6,12 +6,14 @@ body { background: var(--notte-fondo); }
 .room { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s6); padding: 0 var(--lato) var(--s8); max-width: 1900px; margin: 0 auto; }
 
 .screen { position: relative; aspect-ratio: 16 / 9; max-height: calc(100dvh - 200px); width: 100%; border-radius: var(--r-l); overflow: hidden; background: #000; }
+.screen:fullscreen { max-height: none; border-radius: 0; }
 .screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .loading { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: var(--s4); background: var(--notte); color: var(--testo-spento); pointer-events: none; }
 .loading .tail { width: min(240px, 50vw); animation: avanti 1.8s ease-in-out infinite alternate; }
 
 /* Il prossimo episodio, alla fine di quello in corso */
 .up-next { position: absolute; right: 24px; bottom: 24px; z-index: 2; width: min(360px, calc(100% - 32px)); padding: var(--s4); display: grid; gap: var(--s4); background: var(--superficie); border-radius: var(--r-l); box-shadow: var(--ombra-2); }
+.tv .up-next { width: 27rem; }
 .up-next h2 { font-size: var(--t-l); }
 .up-next p { color: var(--testo-spento); }
 .up-next .actions { margin: 0; }

@@ -218,6 +218,14 @@ main[tabindex='-1']:focus { outline: none; }
 .pull-loading { animation: gira .8s linear infinite; }
 @keyframes gira { to { rotate: 360deg; } }
 
+/* ── Vista TV: si guarda da lontano e si sceglie con le frecce ── */
+.tv { font-size: clamp(16px, 1.25vw, 40px); scrollbar-width: none; }
+.tv body { --lato: 5vw; --bar: 5.5rem; }
+.tv ::-webkit-scrollbar { display: none; }
+.tv :focus-visible { outline-width: 5px; outline-offset: 4px; }
+.tv .input:focus, .tv .select:focus { outline: 5px solid var(--occhio); }
+.tv .btn, .tv .input, .tv .select { min-height: 3.25rem; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
