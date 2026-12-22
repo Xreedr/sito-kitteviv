@@ -553,7 +553,8 @@ function showSearchStart() {
       h('ul.chips', {}, recentSearches.map(q => h('li.chip-pair', {},
         h('button.chip', { type: 'button', onclick: () => searchFor(q) }, icon('restart'), h('span', {}, q)),
         h('button.chip', { type: 'button', 'aria-label': t('remove_search', { q }), onclick: () => { dropSearch(q); showSearchStart(); } }, icon('close')))))),
-    row(t('top10'), async () => (await trendingToday()).slice(0, 10), rank),
+    row(t('top10_shows'), async () => (await titles('/trending/tv/day', 'tv')).slice(0, 10), rank),
+    row(t('top10_movies'), async () => (await titles('/trending/movie/day', 'movie')).slice(0, 10), rank),
     row(t('trending'), () => titles('/trending/all/week')),
   ].filter(Boolean));
 }
@@ -585,15 +586,15 @@ async function showResults(query) {
     }
     const top = found.items[0];
     const people = person && row(t('titles_with', { name: person.name }), async () => person.items);
-    const grid = found.items.length && resultGrid(found, used, type, now);
+    const list = found.items.length > 0 && resultList(found, used, type, now);
     // "nolan" cerca il regista, "matrix" il film: decide quanto sono noti i titoli trovati.
     const personFirst = person && !found.known;
     box.replaceChildren(...[
       notes.length && h('.page-body', {}, notes),
-      personFirst && people, grid, !personFirst && people,
+      personFirst && people, ...(list || []), !personFirst && people,
       found.named && found.votes >= 500 && !found.more && row(t('similar_to', { name: top.name }), () => titles(`/${top.type}/${top.id}/recommendations`, top.type)),
-      !grid && !people && h('.page-body', {}, message(t('no_results'), null, 'nessun-risultato')),
-      !grid && !people && row(t('trending'), () => titles('/trending/all/week')),
+      !list && !people && h('.page-body', {}, message(t('no_results'), null, 'nessun-risultato')),
+      !list && !people && row(t('trending'), () => titles('/trending/all/week')),
     ].filter(Boolean));
   } catch {
     if (now === turn) box.replaceChildren(h('.page-body', {}, message(t('page_error'), () => searchPage(query), 'errore')));
@@ -601,9 +602,25 @@ async function showResults(query) {
   if (now === turn) box.removeAttribute('aria-busy');
 }
 
-// La griglia si allunga da sola quando si arriva in fondo.
-function resultGrid(first, query, type, now) {
-  const seen = new Set();
+// Con "Tutti": una riga di serie, una di film e sotto il resto. Prima la riga del titolo più forte.
+function resultList(found, query, type, now) {
+  if (type !== 'all') return [resultGrid(found, query, type, now)];
+  const best = found.items[0].type;
+  const rows = [best, best === 'tv' ? 'movie' : 'tv']
+    .map(kind => ({ kind, items: found.items.filter(x => x.type === kind).slice(0, 10) }))
+    .filter(r => r.items.length >= 3); // con meno di 3 titoli la riga sembra vuota: vanno nella griglia
+  if (!rows.length) return [resultGrid(found, query, type, now)];
+  const shown = rows.flatMap(r => r.items);
+  const others = found.more || found.items.length > shown.length;
+  return [
+    ...rows.map(r => h('section.row', {}, h('h2', {}, t(r.kind === 'tv' ? 'shows' : 'movies')), rail(r.items.map(card)))),
+    others && h('section.row', {}, h('h2', {}, t('other_results')), resultGrid(found, query, type, now, shown)),
+  ];
+}
+
+// La griglia si allunga da sola quando si arriva in fondo. shown: titoli già nelle righe, da non ripetere.
+function resultGrid(first, query, type, now, shown = []) {
+  const seen = new Set(shown.map(x => `${x.type}${x.id}`));
   const fresh = items => items.filter(x => !seen.has(`${x.type}${x.id}`) && seen.add(`${x.type}${x.id}`)).map(card);
   const grid = h('.grid', {}, fresh(first.items));
   const body = h('.page-body', {}, grid);

@@ -65,6 +65,8 @@ const TEXT = {
 
   // Righe del catalogo
   top10: ['Top 10 di oggi', 'Top 10 today', 'Top 10 du jour', 'Top 10 de hoy', 'Top 10 heute'],
+  top10_shows: ['Top 10 serie di oggi', 'Top 10 shows today', 'Top 10 des séries du jour', 'Top 10 de series de hoy', 'Top 10 Serien heute'],
+  top10_movies: ['Top 10 film di oggi', 'Top 10 movies today', 'Top 10 des films du jour', 'Top 10 de películas de hoy', 'Top 10 Filme heute'],
   trending: ['Di tendenza questa settimana', 'Trending this week', 'Tendances de la semaine', 'Tendencias de la semana', 'Trends der Woche'],
   popular_movies: ['Film più popolari', 'Popular movies', 'Films populaires', 'Películas populares', 'Beliebte Filme'],
   popular_shows: ['Serie più popolari', 'Popular shows', 'Séries populaires', 'Series populares', 'Beliebte Serien'],
@@ -87,6 +89,7 @@ const TEXT = {
   search_filter: ['Tipo di titolo', 'Type of title', 'Type de titre', 'Tipo de título', 'Art des Titels'],
   all_titles: ['Tutti', 'All', 'Tous', 'Todos', 'Alle'],
   recent_searches: ['Ricerche recenti', 'Recent searches', 'Recherches récentes', 'Búsquedas recientes', 'Letzte Suchen'],
+  other_results: ['Altri risultati', 'More results', 'Autres résultats', 'Más resultados', 'Weitere Ergebnisse'],
   remove_search: ['Togli “{q}” dalle ricerche recenti', 'Remove “{q}” from recent searches', 'Retirer « {q} » des recherches récentes', 'Quitar «{q}» de las búsquedas recientes', '„{q}“ aus den letzten Suchen entfernen'],
   corrected: ['Niente per “{q}”: ecco i risultati per “{better}”.', 'Nothing for “{q}”: showing results for “{better}”.', 'Rien pour « {q} » : voici les résultats pour « {better} ».', 'Nada para «{q}»: estos son los resultados de «{better}».', 'Nichts für „{q}“: hier sind die Ergebnisse für „{better}“.'],
   did_you_mean: ['Forse cercavi', 'Did you mean', 'Vouliez-vous dire', 'Quizá buscabas', 'Meintest du'],
