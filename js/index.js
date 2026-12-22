@@ -32,6 +32,8 @@ el('login').addEventListener('submit', async e => {
   user.removeAttribute('aria-invalid'); password.removeAttribute('aria-invalid');
   if (!name || !password.value) {
     error.textContent = t('login_empty');
+    if (!name) user.setAttribute('aria-invalid', 'true');
+    if (!password.value) password.setAttribute('aria-invalid', 'true');
     (name ? password : user).focus();
     return;
   }
