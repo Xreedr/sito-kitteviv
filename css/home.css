@@ -63,7 +63,8 @@
   display: flex; flex-direction: column; justify-content: flex-end;
 }
 .hero-image { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
-.hero-image img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
+/* 2px in meno: finisce sotto la sfumatura piena e non lascia una riga sul bordo */
+.hero-image img { width: 100%; height: calc(100% - 2px); object-fit: cover; object-position: center 22%; }
 .hero-image::after {
   content: ''; position: absolute; inset: 0;
   background:
