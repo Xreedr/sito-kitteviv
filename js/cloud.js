@@ -20,7 +20,7 @@ const fullPassword = password => (password.length < 6 ? `${password}-kitteviv` :
 
 let ready = null;
 function connect() {
-  ready ??= Promise.all(['app', 'auth', 'firestore-lite'].map(part => import(`${SDK}/firebase-${part}.js`)))
+  if (!ready) ready = Promise.all(['app', 'auth', 'firestore-lite'].map(part => import(`${SDK}/firebase-${part}.js`)))
     .then(([{ initializeApp }, authKit, store]) => {
       const app = initializeApp(config);
       return { authKit, store, auth: authKit.getAuth(app), db: store.getFirestore(app) };
@@ -53,7 +53,7 @@ export async function signOut() {
 async function connectAsUser() {
   const cloud = await connect();
   await cloud.auth.authStateReady();
-  if (cloud.auth.currentUser?.email !== emailOf(currentUser())) {
+  if ((cloud.auth.currentUser || {}).email !== emailOf(currentUser())) {
     sessionExpired();
     throw new Error('Accesso scaduto');
   }

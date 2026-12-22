@@ -12,7 +12,7 @@ import {
 import { searchTitles, searchWithYear, correct, searchPerson } from './search.js';
 import {
   h, icon, brand, tail, clock, timeLeft, button, iconButton, toast, topLayer, message, episodeRow,
-  picture, cover, posterCard, rail, EMPTY_BACKDROP,
+  picture, cover, posterCard, rail, EMPTY_BACKDROP, focusOn, removeIn,
 } from './ui.js';
 import { isTV, setTV } from './remote.js';
 
@@ -141,7 +141,7 @@ function openFloat(anchor, ...content) {
     document.removeEventListener('keydown', escape, true);
     closeFloat = () => {};
   };
-  box.querySelector('button, select, input')?.focus({ preventScroll: true });
+  focusOn(box.querySelector('button, select, input'));
   return box;
 }
 
@@ -262,13 +262,13 @@ function savedCard(item, { href, video, notes = [], onRemove, removeLabel }) {
     h('a.saved-link', { href, 'aria-label': [item.title, ...notes].join(', ') },
       h('span.saved-image', {},
         art,
-        video?.ratio ? tail(video.ratio) : null,
+        video && video.ratio ? tail(video.ratio) : null,
         video && h('span.saved-play', {}, icon('play'))),
       notes.length > 0 && h('span.saved-notes', {}, notes.map(n => h('span', {}, n)))),
     iconButton(removeLabel, 'close', onRemove));
 }
 
-const sameItem = (a, b) => a?.type === b.type && String(a?.id) === String(b.id);
+const sameItem = (a, b) => Boolean(a) && a.type === b.type && String(a.id) === String(b.id);
 
 function continueRow() {
   const items = getHistory();
@@ -352,12 +352,12 @@ const trendingToday = () => titles('/trending/all/day');
 // Ridisegna apertura e "Continua a guardare" senza toccare il resto della pagina.
 // Cambia qualcosa in cima alla pagina senza spostare quello che si sta guardando.
 function keepPlace(change) {
-  const anchor = () => document.getElementById('continue') || document.getElementById('hero')?.nextElementSibling;
-  const mark = anchor(), before = mark?.getBoundingClientRect().top;
+  const anchor = () => document.getElementById('continue') || (document.getElementById('hero') || {}).nextElementSibling;
+  const mark = anchor(), before = mark && mark.getBoundingClientRect().top;
   const y = scrollY;
   view.style.overflowAnchor = 'none'; // la correzione la facciamo noi: Safari non ce l'ha
   change();
-  const now = mark?.isConnected ? mark : anchor();
+  const now = mark && mark.isConnected ? mark : anchor();
   if (y > 0 && mark && now) scrollBy({ top: now.getBoundingClientRect().top - before, behavior: 'instant' });
   requestAnimationFrame(() => requestAnimationFrame(() => { view.style.overflowAnchor = ''; }));
 }
@@ -371,7 +371,7 @@ async function refreshHero() {
   else {
     const top = await trendingToday().catch(() => null);
     if (now !== turn) return;
-    fresh = top?.length ? trendingHero(top[0]) : h('section.page-head', { id: 'hero' }, message(t('page_error'), refreshTop, 'errore'));
+    fresh = top && top.length ? trendingHero(top[0]) : h('section.page-head', { id: 'hero' }, message(t('page_error'), refreshTop, 'errore'));
   }
   keepPlace(() => document.getElementById('hero').replaceWith(fresh));
 }
@@ -382,10 +382,10 @@ async function refreshTop() {
   await refreshHero();
   if (now !== turn) return;
   const old = document.getElementById('continue'), cont = continueRow();
-  const at = old?.querySelector('.track').scrollLeft || 0;
+  const at = old ? old.querySelector('.track').scrollLeft : 0;
   if (old && cont) old.replaceWith(cont);
   else if (cont) keepPlace(() => document.getElementById('hero').after(cont));
-  else old?.remove();
+  else if (old) old.remove();
   if (cont) cont.querySelector('.track').scrollLeft = at;
 }
 
@@ -493,7 +493,7 @@ function searchPage(query) {
   if (document.activeElement !== searchInput) searchInput.value = query;
   const heading = query ? t('results_for', { q: query }) : t('search_page');
   // Tra una ricerca e l'altra la pagina resta la stessa: i risultati cambiano quando i nuovi sono pronti.
-  if (!results?.isConnected) {
+  if (!results || !results.isConnected) {
     results = h('.search-results');
     show('cerca', heading, h('header.page-head', { 'aria-live': 'polite' }, h('h1', {}, heading)), h('.page-body.search-filter'), results);
   } else {
@@ -685,7 +685,7 @@ similar.addEventListener('click', e => { if (e.target === similar) similar.close
 similar.addEventListener('close', () => similar.replaceChildren());
 
 async function openSimilar(title) {
-  sheet.querySelector('.sheet-media iframe')?.remove(); // il trailer non deve continuare sotto
+  removeIn(sheet, '.sheet-media iframe'); // il trailer non deve continuare sotto
   const heading = t('similar_to', { name: title.name });
   const body = h('.sheet-body', {}, h('.grid', { 'aria-hidden': 'true' }, Array.from({ length: 12 }, () => h('span.card.skeleton'))));
   similar.setAttribute('aria-label', heading);
@@ -706,14 +706,14 @@ async function openSimilar(title) {
       const items = await similarTitles(title.type, title.id);
       if (!body.isConnected) return;
       body.replaceChildren(items.length ? h('.grid', {}, items.map(x => posterCard(x, titleHref(x), { onclick: pick(x) }))) : message(t('no_similar'), null, 'nessun-risultato'));
-      if (isTV()) body.querySelector('a')?.focus({ preventScroll: true });
+      if (isTV()) focusOn(body.querySelector('a'));
     } catch { if (body.isConnected) body.replaceChildren(message(t('row_error'), load, 'errore')); }
   };
   load();
 }
 
 function playTrailer(media, key) {
-  media.querySelector('iframe')?.remove();
+  removeIn(media, 'iframe');
   media.append(h('iframe', {
     src: `https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0`, title: t('trailer'),
     allow: 'autoplay; fullscreen; encrypted-media', allowfullscreen: true,
@@ -739,7 +739,7 @@ function episodesBlock(d, id, onChange) {
         const video = getVideo('tv', id, wanted, ep.episode_number);
         return episodeRow(ep, {
           video, href: watchUrl('tv', id, wanted, ep.episode_number),
-          current: current?.season === wanted && current?.episode === ep.episode_number,
+          current: Boolean(current) && current.season === wanted && current.episode === ep.episode_number,
           onSeen: () => { setSeen('tv', id, wanted, ep.episode_number, !video.seen); draw(); onChange(); },
         });
       }));
@@ -757,9 +757,9 @@ let titleOpenedHere = false;
 let opener = null; // da dove si è aperta la scheda: il focus ci torna alla chiusura
 function focusOpener() {
   const back = opener; opener = null;
-  const href = back?.getAttribute?.('href');
-  const el = back?.isConnected ? back : href && view.querySelector(`a[href="${CSS.escape(href)}"]`);
-  el?.focus({ preventScroll: true });
+  const href = back && back.getAttribute && back.getAttribute('href');
+  const el = back && back.isConnected ? back : href && view.querySelector(`a[href="${CSS.escape(href)}"]`);
+  focusOn(el);
 }
 function closeTitle() {
   if (titleOpenedHere) history.back();
@@ -773,7 +773,7 @@ sheet.addEventListener('click', e => { if (e.target === sheet) closeTitle(); });
 let preview = null, previewTimer;
 function closePreview() {
   clearTimeout(previewTimer);
-  preview?.remove();
+  if (preview) preview.remove();
   preview = null;
 }
 

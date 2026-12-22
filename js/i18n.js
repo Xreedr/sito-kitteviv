@@ -144,7 +144,7 @@ const TEXT = {
 export function t(name, vars = {}) {
   const entry = TEXT[name];
   if (!entry) return name;
-  return entry[Math.max(0, ORDER.indexOf(getLang()))].replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  return entry[Math.max(0, ORDER.indexOf(getLang()))].replace(/\{(\w+)\}/g, (_, k) => (vars[k] == null ? '' : vars[k]));
 }
 
 // Testo con numero: usa la voce "_1" quando n è 1.

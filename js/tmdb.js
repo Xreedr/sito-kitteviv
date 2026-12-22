@@ -61,23 +61,23 @@ export const titleDetails = (type, id) => tmdb(`/${type}/${id}`, {
 // Il logo del titolo: prima nella lingua scelta, poi in inglese, poi senza lingua.
 export function pickLogo(images, size = 'w500') {
   const wanted = [lang2(), 'en', null];
-  const rank = logo => wanted.indexOf(logo.iso_639_1 ?? null);
-  const logos = (images?.logos || []).filter(l => l.file_path && rank(l) >= 0);
+  const rank = logo => wanted.indexOf(logo.iso_639_1 || null);
+  const logos = ((images || {}).logos || []).filter(l => l.file_path && rank(l) >= 0);
   logos.sort((a, b) => rank(a) - rank(b) || b.vote_average - a.vote_average);
   return logos[0] ? image(logos[0].file_path, size) : '';
 }
 
 export function pickTrailer(videos) {
-  const all = (videos?.results || []).filter(v => v.site === 'YouTube' && v.type === 'Trailer');
-  return (all.find(v => v.iso_639_1 === lang2()) || all[0])?.key || '';
+  const all = ((videos || {}).results || []).filter(v => v.site === 'YouTube' && v.type === 'Trailer');
+  return (all.find(v => v.iso_639_1 === lang2()) || all[0] || {}).key || '';
 }
 
 export function ageRating(details) {
-  const all = details.content_ratings?.results
-    || (details.release_dates?.results || []).map(r => ({
-      iso_3166_1: r.iso_3166_1, rating: r.release_dates.find(x => x.certification)?.certification,
+  const all = (details.content_ratings || {}).results
+    || ((details.release_dates || {}).results || []).map(r => ({
+      iso_3166_1: r.iso_3166_1, rating: (r.release_dates.find(x => x.certification) || {}).certification,
     }));
-  const found = code => all.find(r => r.iso_3166_1 === code && r.rating)?.rating;
+  const found = code => (all.find(r => r.iso_3166_1 === code && r.rating) || {}).rating;
   return found(getLang().slice(3)) || found('US') || '';
 }
 

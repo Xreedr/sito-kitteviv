@@ -5,7 +5,7 @@ import { titleDetails, seasonEpisodes, nextEpisode, similarTitles, image } from 
 import {
   getVideo, saveVideo, setSeen, isFinished, playTarget, findInHistory, putInHistory, dropFromHistory, watchUrl, sync, syncSoon,
 } from './store.js';
-import { h, icon, brand, tail, setTail, clock, timeLeft, button, message, episodeRow, posterCard, rail } from './ui.js';
+import { h, icon, brand, tail, setTail, clock, timeLeft, button, message, episodeRow, posterCard, rail, removeIn } from './ui.js';
 import { isTV } from './remote.js';
 
 requireSession();
@@ -53,13 +53,13 @@ function readAddress() {
 
 function startPlayer(from) {
   const video = getVideo(type, id, s, e);
-  const startAt = from ?? video.resumeAt;
+  const startAt = from === undefined ? video.resumeAt : from;
   play = {
     t: startAt, d: video.d, startAt,
     armed: !startAt,      // finché il player non arriva al punto salvato, i suoi tempi non si salvano
     firstEvent: 0, savedAt: 0, finished: false,
   };
-  oldWindow = frame?.contentWindow || null;
+  oldWindow = frame && frame.contentWindow;
   stopCountdown();
   const loading = h('.loading', {}, tail(0.12), h('p', {}, t('player_loading')));
   frame = h('iframe', { title: titleName() || 'Video', allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowfullscreen: true, src: SOURCES[source](type, id, s, e, startAt) });
@@ -75,7 +75,7 @@ addEventListener('message', ev => {
   if (source !== 0 || ev.origin !== PLAYER_ORIGIN || !ev.source || ev.source === oldWindow) return;
   let msg = ev.data;
   if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch { return; } }
-  if (msg?.type !== 'PLAYER_EVENT') return;
+  if (!msg || msg.type !== 'PLAYER_EVENT') return;
   // La documentazione dice "data", ma il player manda i valori dentro "event".
   const { event, currentTime, duration } = msg.data || msg.event || {};
   if (currentTime == null) {
@@ -87,12 +87,12 @@ addEventListener('message', ev => {
 });
 
 function onPlayer(event, time, duration) {
-  const d = duration || play.d || (episode?.runtime || details?.runtime || 0) * 60;
+  const d = duration || play.d || ((episode || {}).runtime || (details || {}).runtime || 0) * 60;
   if (!d) return;
   if (event === 'ended') { play.armed = true; update(d, d); store(); finish(); syncSoon(300); startCountdown(); return; }
 
   if (!play.armed) {
-    play.firstEvent ||= Date.now();
+    if (!play.firstEvent) play.firstEvent = Date.now();
     // Arrivato al punto salvato, oppure chi guarda ha scelto davvero un altro minuto.
     if (time >= play.startAt - 10 || Date.now() - play.firstEvent > 15000) play.armed = true;
     else return;
@@ -114,7 +114,7 @@ function update(time, d) {
 }
 
 function store() {
-  if (source === 0 && play?.armed && play.t >= 1 && play.d) saveVideo(type, id, s, e, play.t, play.d);
+  if (source === 0 && play && play.armed && play.t >= 1 && play.d) saveVideo(type, id, s, e, play.t, play.d);
 }
 
 // Mette questo titolo in cima a "Continua a guardare".
@@ -122,7 +122,7 @@ function remember(at = {}) {
   if (!details) return;
   putInHistory({
     id, type, title: titleName(), backdrop: image(details.backdrop_path, 'w780'), poster: image(details.poster_path, 'w342'),
-    ...(type === 'tv' && { season: s, episode: e, epname: episode?.name || '' }), ...at,
+    ...(type === 'tv' && { season: s, episode: e, epname: (episode || {}).name || '' }), ...at,
   });
 }
 
@@ -136,7 +136,7 @@ function finish() {
 }
 
 let countdown = null;
-function stopCountdown() { clearInterval(countdown); screen.querySelector('.up-next')?.remove(); }
+function stopCountdown() { clearInterval(countdown); removeIn(screen, '.up-next'); }
 function startCountdown() {
   if (!next) return;
   stopCountdown();
@@ -161,8 +161,9 @@ if (isTV()) {
     if (ev.key !== 'Enter' || ev.target !== screen) return;
     ev.preventDefault();
     // Se la TV non concede lo schermo intero, il player riceve comunque i tasti.
-    screen.requestFullscreen?.().catch(() => {});
-    frame?.focus();
+    const opening = screen.requestFullscreen && screen.requestFullscreen();
+    if (opening) opening.catch(() => {});
+    if (frame) frame.focus();
   });
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) screen.focus(); });
 }
@@ -185,14 +186,17 @@ function drawProgress() {
 
 // ── Titolo, azioni, fonti ──
 
-const titleName = () => details?.title || details?.name || findInHistory(type, id)?.title || '';
+const titleName = () => {
+  const d = details || {};
+  return d.title || d.name || (findInHistory(type, id) || {}).title || '';
+};
 
 function drawInfo() {
   const name = titleName();
   const video = getVideo(type, id, s, e);
   const d = details || {};
   document.title = [name, type === 'tv' && t('ep_short', { s, e })].filter(Boolean).join(', ') + ' – Kitteviv';
-  const epName = episode?.name ? `: ${episode.name}` : '';
+  const epName = episode && episode.name ? `: ${episode.name}` : '';
   info.replaceChildren(...[
     h('h1', {}, name),
     type === 'tv' && h('p.info-ep', {}, t('ep_long', { s, e }) + epName),
@@ -213,13 +217,13 @@ function drawInfo() {
       d.runtime ? h('span', {}, `${d.runtime} min`) : null,
       d.number_of_seasons ? h('span', {}, tn('seasons', d.number_of_seasons)) : null,
       h('span', {}, (d.genres || []).slice(0, 3).map(g => g.name).join(', '))),
-    details && h('p.info-text', {}, episode?.overview || d.overview || t('no_overview')),
+    details && h('p.info-text', {}, (episode || {}).overview || d.overview || t('no_overview')),
   ].filter(Boolean));
 }
 
 // ── Episodi ──
 
-const seasons = () => (details?.seasons || []).filter(x => x.season_number > 0 && x.episode_count > 0);
+const seasons = () => ((details || {}).seasons || []).filter(x => x.season_number > 0 && x.episode_count > 0);
 
 async function drawEpisodes(scroll) {
   if (type !== 'tv' || !seasons().length) return;
@@ -230,6 +234,7 @@ async function drawEpisodes(scroll) {
       seasons().map(x => h('option', { value: x.season_number }, t('season_n', { n: x.season_number }))));
     side.append(h('.side-head', {}, h('h2', {}, t('episodes')), select), list);
     side.hidden = false;
+    el('room').classList.add('with-side');
   }
   const wanted = shownSeason;
   side.querySelector('select').value = wanted;
@@ -318,5 +323,4 @@ addEventListener('pagehide', store);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { store(); sync(); } });
 
 // Si aspetta un attimo il cloud: il punto più recente può venire da un altro dispositivo.
-await Promise.race([sync(), new Promise(done => setTimeout(done, 1500))]);
-openEpisode();
+Promise.race([sync(), new Promise(done => setTimeout(done, 1500))]).then(openEpisode, openEpisode);

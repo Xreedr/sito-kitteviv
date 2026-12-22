@@ -45,7 +45,7 @@ body { background: var(--notte-fondo); }
 .side-head h2 { font-size: var(--t-l); }
 
 @media (min-width: 1100px) {
-  .room:has(.side:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(340px, 25%); }
+  .room.with-side { grid-template-columns: minmax(0, 1fr) minmax(340px, 25%); }
   .side { position: sticky; top: 0; max-height: calc(100dvh - var(--bar)); display: flex; flex-direction: column; }
   .side .ep-list { overflow-y: auto; align-content: start; overscroll-behavior: contain; scrollbar-color: var(--superficie-chiara) transparent; padding: var(--s1); }
 }

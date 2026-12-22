@@ -11,8 +11,11 @@ const MAX_HISTORY = 40;
 const MAX_PROGRESS = 600;
 
 const key = name => `ms_${currentUser()}_${name}`;
+// Il valore, o quello di riserva se manca. (I browser delle TV non conoscono ??)
+const or = (value, fallback) => (value == null ? fallback : value);
+const parse = (text, fallback) => { try { return or(JSON.parse(text), fallback); } catch { return fallback; } };
 function read(name, fallback) {
-  try { return JSON.parse(localStorage.getItem(key(name))) ?? fallback; } catch { return fallback; }
+  try { return parse(localStorage.getItem(key(name)), fallback); } catch { return fallback; }
 }
 function write(name, value) {
   try { localStorage.setItem(key(name), JSON.stringify(value)); } catch { /* spazio esaurito o bloccato */ }
@@ -42,7 +45,7 @@ export function getVideo(type, id, s, e) {
   const finished = isFinished(t, d);
   return {
     t, d, finished,
-    seen: p.seen ?? Boolean(read('watched', {})[k]),
+    seen: or(p.seen, Boolean(read('watched', {})[k])),
     resumeAt: resumePoint(p),
     ratio: d > 0 && resumePoint(p) ? Math.min(1, t / d) : 0, // la riga c'è solo se c'è un punto da cui ripartire
   };
@@ -51,7 +54,7 @@ export function getVideo(type, id, s, e) {
 export function saveVideo(type, id, s, e, t, d) {
   const all = read('progress', {});
   const k = videoKey(type, id, s, e);
-  const seen = all[k]?.seen ?? read('watched', {})[k];
+  const seen = or((all[k] || {}).seen, read('watched', {})[k]);
   all[k] = { t: Math.round(t), d: Math.round(d), at: Date.now() };
   if (isFinished(t, d) || seen) all[k].seen = true;
   write('progress', all);
@@ -60,7 +63,7 @@ export function saveVideo(type, id, s, e, t, d) {
 export function setSeen(type, id, s, e, seen) {
   const all = read('progress', {});
   const k = videoKey(type, id, s, e);
-  all[k] = { t: 0, d: all[k]?.d || 0, at: Date.now(), seen };
+  all[k] = { t: 0, d: (all[k] || {}).d || 0, at: Date.now(), seen };
   write('progress', all);
   syncSoon();
 }
@@ -89,7 +92,8 @@ export function dropFromHistory(type, id) {
 export function playTarget(type, id) {
   if (type === 'movie') return getVideo(type, id);
   const item = findInHistory(type, id);
-  const s = item?.season || 1, e = item?.episode || 1;
+  const { season, episode } = item || {};
+  const s = season || 1, e = episode || 1;
   return { s, e, started: Boolean(item), ...getVideo(type, id, s, e) };
 }
 
@@ -123,7 +127,6 @@ export function merge(a, b) {
 }
 
 const localState = () => ({ history: getHistory(), progress: read('progress', {}), removed: read('removed', {}) });
-const parse = (text, fallback) => { try { return JSON.parse(text) ?? fallback; } catch { return fallback; } };
 const canonical = state => JSON.stringify([
   state.history.map(x => [titleKey(x.type, x.id), stamp(x)]).sort(),
   Object.entries(state.progress).map(([k, p]) => [k, p.at]).sort(),
@@ -137,9 +140,9 @@ export function sync() {
   if (running) { again = true; return running; }
   running = (async () => {
     try {
-      const doc = await load('history', currentUser());
+      const doc = await load('history', currentUser()) || {};
       const remote = {
-        history: parse(doc?.items, []), progress: parse(doc?.progress, {}), removed: parse(doc?.removed, {}),
+        history: parse(doc.items, []), progress: parse(doc.progress, {}), removed: parse(doc.removed, {}),
       };
       const before = localState();
       const merged = merge(before, remote);

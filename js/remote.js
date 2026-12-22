@@ -15,7 +15,7 @@ export function setTV(on) {
   remembered.set(on);
   document.documentElement.classList.toggle('tv', on);
 }
-document.documentElement.classList.toggle('tv', (remembered.get() ?? (TV_NAMES.test(navigator.userAgent) ? '1' : '0')) === '1');
+document.documentElement.classList.toggle('tv', (remembered.get() || (TV_NAMES.test(navigator.userAgent) ? '1' : '0')) === '1');
 
 // ── Cosa si può selezionare ──
 
@@ -76,7 +76,7 @@ function next(current, way) {
   const found = nearest(from, near, way, column);
   if (found) return found;
   const others = all.filter(el => !near.includes(el));
-  if (across) return group?.matches('.bar') ? null : nearest(from, others.filter(el => !el.closest('.bar')), way, column);
+  if (across) return group && group.matches('.bar') ? null : nearest(from, others.filter(el => !el.closest('.bar')), way, column);
   // La barra è fissa: conta solo quale voce sta sopra, non quanto si è scorso.
   const inBar = others.filter(el => el.closest('.bar'));
   if (way === 'up' && inBar.length) {
@@ -86,7 +86,7 @@ function next(current, way) {
   }
   // Su e Giù portano alla colonna che sta davvero sopra o sotto, non a quella di fianco.
   const inLine = others.filter(el => {
-    const r = el.closest('.side, .stage')?.getBoundingClientRect();
+    const place = el.closest('.side, .stage'), r = place && place.getBoundingClientRect();
     return !r || gap(from.left, from.right, r.left, r.right) === 0;
   });
   return nearest(from, inLine, way) || nearest(from, others, way);
@@ -100,6 +100,9 @@ function first() {
   });
   return seen.find(el => el.matches('.btn-main')) || seen[0] || candidates()[0];
 }
+
+// I browser vecchi non conoscono :focus-visible e danno errore: lì, fuori dalla vista TV, le frecce scorrono e basta.
+const selectedByKeys = el => { try { return el.matches(':focus-visible'); } catch { return false; } };
 
 let byKeys = false;  // l'ultimo gesto è stato una freccia
 let repeating = false;
@@ -116,7 +119,7 @@ document.addEventListener('focusin', e => {
     behavior: repeating || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
   });
 });
-addEventListener('pointerdown', e => { byKeys = false; picking = e.target.closest?.('select') || null; }, true);
+addEventListener('pointerdown', e => { byKeys = false; picking = e.target.closest ? e.target.closest('select') : null; }, true);
 addEventListener('change', () => { picking = null; }, true);
 addEventListener('hashchange', () => { last = null; });
 addEventListener('keydown', e => { if (WAYS[e.key]) { byKeys = true; repeating = e.repeat; } }, true);
@@ -128,7 +131,7 @@ document.addEventListener('keydown', e => {
 
   if (BACK_KEYS.includes(e.keyCode)) { goBack(e); return; }
 
-  if (isTV() && e.key === 'Enter' && active?.matches('select') && picking !== active) {
+  if (isTV() && e.key === 'Enter' && active && active.matches('select') && picking !== active) {
     // Sulla TV l'elenco a discesa del browser spesso non si apre: OK passa alla voce dopo.
     e.preventDefault();
     active.selectedIndex = (active.selectedIndex + 1) % active.options.length;
@@ -140,9 +143,9 @@ document.addEventListener('keydown', e => {
   if (!way) return;
   if (!isTV()) {
     // Al computer le frecce scorrono la pagina e muovono il cursore nei campi, come sempre.
-    if (nothing || active.matches('input, select') || !active.matches(':focus-visible')) return;
+    if (nothing || active.matches('input, select') || !selectedByKeys(active)) return;
   } else if (picking === active) return;
-  else if (active?.matches('input:not([type="checkbox"])') && (way === 'left' || way === 'right')) return;
+  else if (active && active.matches('input:not([type="checkbox"])') && (way === 'left' || way === 'right')) return;
 
   let from = nothing ? null : active;
   if (nothing && last) {

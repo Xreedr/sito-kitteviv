@@ -17,6 +17,9 @@ export function h(spec, props = {}, ...children) {
   return el;
 }
 
+export const focusOn = el => { if (el) el.focus({ preventScroll: true }); };
+export const removeIn = (box, selector) => { const el = box.querySelector(selector); if (el) el.remove(); };
+
 const SVG = 'http://www.w3.org/2000/svg';
 function svg(viewBox, d, className, filled) {
   const el = document.createElementNS(SVG, 'svg');
@@ -101,7 +104,7 @@ export const iconButton = (label, iconName, onclick, className = '') =>
 {
   const main = document.querySelector('main');
   if (main) {
-    main.id ||= 'contenuto';
+    if (!main.id) main.id = 'contenuto';
     if (!main.hasAttribute('tabindex')) main.tabIndex = -1;
     document.body.prepend(h('a.skip', { href: `#${main.id}`, onclick: e => { e.preventDefault(); main.focus(); } }, t('skip_to_content')));
   }
@@ -119,7 +122,7 @@ liveArea(document.body);
 
 let toastTimer;
 export function toast(text, onUndo) {
-  document.querySelector('.toast')?.remove();
+  removeIn(document, '.toast');
   clearTimeout(toastTimer);
   const el = h('.toast', {}, h('span', {}, text),
     onUndo && h('button', { type: 'button', onclick: () => { el.remove(); onUndo(); } }, t('undo')));
@@ -213,7 +216,8 @@ export function rail(items) {
     const target = all[pos + (e.key === 'ArrowRight' ? 1 : -1)];
     if (pos < 0 || !target) return;
     e.preventDefault();
-    (target.matches('a, button') ? target : target.querySelector('a, button'))?.focus();
+    const link = target.matches('a, button') ? target : target.querySelector('a, button');
+    if (link) link.focus();
   });
   new ResizeObserver(update).observe(track);
   return h('.rail', {}, track, prev, next);

@@ -35,7 +35,7 @@ export async function searchTitles(query, type, page = 1) {
   const rest = Array.from({ length: PAGES - 1 }, (_, i) => start + 1 + i).filter(p => p <= total);
   const [pages, longer] = await Promise.all([
     Promise.all(rest.map(p => tmdb(path, { query, page: p }).then(d => d.results || [], () => []))),
-    page === 1 && data.results?.length ? longerWords(path, q) : [],
+    page === 1 && data.results && data.results.length ? longerWords(path, q) : [],
   ]);
   const seen = new Set();
   const found = [...(data.results || []), ...pages.flat(), ...longer]
@@ -91,7 +91,7 @@ function distance(a, b, max) {
 // I 400 titoli più votati: si scaricano solo la prima volta che una ricerca non trova niente di noto.
 let famous;
 function famousTitles() {
-  famous ??= Promise.all(['movie', 'tv'].flatMap(type => Array.from({ length: 10 }, (_, i) =>
+  if (!famous) famous = Promise.all(['movie', 'tv'].flatMap(type => Array.from({ length: 10 }, (_, i) =>
     tmdb(`/discover/${type}`, { sort_by: 'vote_count.desc', page: i + 1 })
       .then(d => d.results.map(x => ({ ...x, media_type: type })), () => []))))
     .then(pages => {
@@ -122,7 +122,7 @@ export async function correct(query, type) {
       }
     }
   }
-  return best?.text ?? null;
+  return best ? best.text : null;
 }
 
 // ── Persone ──
