@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Prova telecomando – Kitteviv</title>
+  <style>
+    body { margin: 0; padding: 4%; background: #0e0f1c; color: #eeedf5; font: 26px/1.5 sans-serif; }
+    h1 { margin: 0 0 12px; font-size: 40px; }
+    #browser { color: #a3a6c2; font-size: 20px; word-wrap: break-word; }
+    #tasti { min-height: 300px; margin-top: 24px; color: #f4c152; font-size: 30px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <!-- Mostra cosa manda il telecomando della TV. Scritta per funzionare su qualunque browser, anche vecchissimo. Non salva e non invia niente. -->
+  <h1>Prova telecomando</h1>
+  <p>Premi freccia su, giù, sinistra, destra, OK. Poi clicca un punto della pagina, ripremi le frecce e fai una foto.</p>
+  <p id="browser"></p>
+  <div id="tasti">Nessun tasto ricevuto</div>
+  <script>
+    var rows = [], count = 0, saved = '';
+    try { saved = localStorage.getItem('ms_tv'); } catch (e) {}
+    document.getElementById('browser').textContent = navigator.userAgent + ' | ' + innerWidth + 'x' + innerHeight + ' | vista TV salvata: ' + saved;
+    function show(text) {
+      rows.unshift(++count + '. ' + text); rows = rows.slice(0, 9);
+      document.getElementById('tasti').textContent = rows.join('\n');
+    }
+    addEventListener('keydown', function (e) { show('tasto "' + e.key + '" numero ' + e.keyCode); if (e.keyCode >= 37 && e.keyCode <= 40) e.preventDefault(); }, true);
+    addEventListener('mousedown', function () { show('clic del puntatore'); }, true);
+    addEventListener('wheel', function () { if (!/^\d+\. rotella/.test(rows[0] || '')) show('rotella'); }, true);
+    addEventListener('scroll', function () { show('la pagina è scorsa da sola'); });
+  </script>
+</body>
+</html>

@@ -6,7 +6,7 @@ import {
   getVideo, saveVideo, setSeen, isFinished, playTarget, findInHistory, putInHistory, dropFromHistory, watchUrl, sync, syncSoon,
 } from './store.js';
 import { h, icon, brand, tail, setTail, clock, timeLeft, button, message, episodeRow, posterCard, rail, removeIn } from './ui.js';
-import { isTV } from './remote.js';
+import { isTV, keyName } from './remote.js';
 
 requireSession();
 
@@ -158,7 +158,7 @@ if (isTV()) {
   screen.setAttribute('role', 'button');
   screen.setAttribute('aria-label', t('open_player'));
   screen.addEventListener('keydown', ev => {
-    if (ev.key !== 'Enter' || ev.target !== screen) return;
+    if (keyName(ev) !== 'Enter' || ev.target !== screen) return;
     ev.preventDefault();
     // Se la TV non concede lo schermo intero, il player riceve comunque i tasti.
     const opening = screen.requestFullscreen && screen.requestFullscreen();

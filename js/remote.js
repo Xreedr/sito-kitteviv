@@ -3,7 +3,7 @@
 
 // ── Vista TV ──
 // Si riconosce dal nome del browser. Dove il browser non lo dice si accende dal profilo, o con ?tv=1.
-const TV_NAMES = /SMART-?TV|Tizen.*TV|Web0S|webOS|NetCast|HbbTV|VIDAA|BRAVIA|Viera|GoogleTV|Android TV|CrKey|\bAFT\w+|\bTV\b/i;
+const TV_NAMES = /SMART-?TV|\bLGE\b|LG Browser|Tizen.*TV|Web0S|webOS|NetCast|HbbTV|VIDAA|BRAVIA|Viera|GoogleTV|Android TV|CrKey|\bAFT\w+|\bTV\b/i;
 const asked = new URLSearchParams(location.search).get('tv');
 const remembered = {
   get() { try { return localStorage.getItem('ms_tv'); } catch { return null; } },
@@ -22,6 +22,9 @@ document.documentElement.classList.toggle('tv', (remembered.get() || (TV_NAMES.t
 const FOCUSABLE = 'a[href], button, input, select, [tabindex="0"]';
 const WAYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 const BACK_KEYS = [461, 10009]; // LG e Samsung
+// Certi telecomandi mandano solo il numero del tasto, senza il nome.
+const CODES = { 13: 'Enter', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown' };
+export const keyName = e => (!e.key || e.key === 'Unidentified' ? CODES[e.keyCode] || '' : e.key);
 
 // Un menu aperto, il prossimo episodio o la scheda del titolo tengono la selezione al loro interno.
 const scope = () => document.querySelector('.float, .up-next') || document.querySelector('dialog[open]') || document.body;
@@ -122,7 +125,7 @@ document.addEventListener('focusin', e => {
 addEventListener('pointerdown', e => { byKeys = false; picking = e.target.closest ? e.target.closest('select') : null; }, true);
 addEventListener('change', () => { picking = null; }, true);
 addEventListener('hashchange', () => { last = null; });
-addEventListener('keydown', e => { if (WAYS[e.key]) { byKeys = true; repeating = e.repeat; } }, true);
+addEventListener('keydown', e => { if (WAYS[keyName(e)]) { byKeys = true; repeating = e.repeat; } }, true);
 
 document.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -131,7 +134,7 @@ document.addEventListener('keydown', e => {
 
   if (BACK_KEYS.includes(e.keyCode)) { goBack(e); return; }
 
-  if (isTV() && e.key === 'Enter' && active && active.matches('select') && picking !== active) {
+  if (isTV() && keyName(e) === 'Enter' && active && active.matches('select') && picking !== active) {
     // Sulla TV l'elenco a discesa del browser spesso non si apre: OK passa alla voce dopo.
     e.preventDefault();
     active.selectedIndex = (active.selectedIndex + 1) % active.options.length;
@@ -139,7 +142,7 @@ document.addEventListener('keydown', e => {
     return;
   }
 
-  const way = WAYS[e.key];
+  const way = WAYS[keyName(e)];
   if (!way) return;
   if (!isTV()) {
     // Al computer le frecce scorrono la pagina e muovono il cursore nei campi, come sempre.
@@ -160,6 +163,18 @@ document.addEventListener('keydown', e => {
   if (target) target.focus({ preventScroll: true });
   else if (way === 'down' || way === 'up') scrollBy({ top: (way === 'down' ? 1 : -1) * innerHeight * 0.6, behavior: 'smooth' });
 });
+
+// Sulla TV qualcosa è selezionato fin da subito: certi browser mandano i tasti solo a una pagina che ha già il focus.
+if (isTV()) {
+  let tries = 0;
+  const start = setInterval(() => {
+    const active = document.activeElement;
+    const free = !active || active === document.body || active.matches('main');
+    const target = free && first();
+    if (target) { window.focus(); target.focus({ preventScroll: true }); }
+    if (!free || target || ++tries > 40) clearInterval(start);
+  }, 250);
+}
 
 // Indietro sui telecomandi che lo mandano alla pagina: prima chiude i menu, poi torna alla pagina di prima.
 function goBack(e) {
