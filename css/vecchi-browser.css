@@ -78,6 +78,10 @@
 
   /* Righe che vanno a capo: lo spazio sta a destra e sotto ogni pezzo */
   .actions > * { margin: 0 var(--s3) var(--s3) 0; }
+  @media (max-width: 560px) {
+    .info .actions > * { margin: 0; }
+    .info .actions .btn:not(.btn-main) > * + * { margin: var(--s1) 0 0; }
+  }
   .meta > * { margin: 0 var(--s4) var(--s1) 0; }
   .chips > * { margin: 0 var(--s2) var(--s2) 0; }
   .sources > * { margin: 0 var(--s3) var(--s2) 0; }

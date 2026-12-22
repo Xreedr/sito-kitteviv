@@ -204,7 +204,7 @@ function drawInfo() {
       next && button(t('next_episode'), { look: 'main', iconName: 'next', href: watchUrl(type, id, next.s, next.e), onclick: ev => inPlace(ev, next.s, next.e) }),
       button(t('restart'), { iconName: 'restart', onclick: () => { store(); play.finished = false; startPlayer(0); } }),
       button(t(video.seen ? 'mark_unseen' : 'mark_seen'), { iconName: video.seen ? 'close' : 'check', onclick: () => { setSeen(type, id, s, e, !video.seen); drawInfo(); drawEpisodes(); } }),
-      button(t('details'), { href: `home.html#titolo/${type}/${id}` })),
+      button(t('details'), { iconName: 'down', href: `home.html#titolo/${type}/${id}` })),
     h('.sources', {}, h('span', { id: 'source-label' }, t('source')),
       h('div', { role: 'group', 'aria-labelledby': 'source-label', 'aria-describedby': 'source-note' }, SOURCES.map((_, i) => h('button', {
         type: 'button', 'aria-pressed': String(i === source),

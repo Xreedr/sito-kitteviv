@@ -58,5 +58,12 @@ body { background: var(--notte-fondo); }
   .info .actions .btn { flex: 1 1 auto; }
 }
 
+/* Telefono: l'azione principale a tutta larghezza, le altre in una fila con l'icona sopra */
+@media (max-width: 560px) {
+  .info .actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+  .info .actions .btn-main { grid-column: 1 / -1; }
+  .info .actions .btn:not(.btn-main) { flex-direction: column; justify-content: flex-start; gap: var(--s1); padding: var(--s3) var(--s2); font-size: var(--t-s); line-height: var(--i-compatta); text-align: center; white-space: normal; overflow-wrap: anywhere; }
+}
+
 /* Titoli simili, sotto tutto il resto */
 .similar { padding: 0 0 var(--s8); max-width: 1900px; margin: 0 auto; }
