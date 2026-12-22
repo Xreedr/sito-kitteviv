@@ -53,7 +53,11 @@ function buildBars() {
   bar.append(h('.bar-row', {},
     brand('#'),
     h('nav.bar-nav', {}, PAGES.map(([hash, label]) => pageLink(hash, t(label), hash === 'generi' && icon('down')))),
-    h('form.search', { role: 'search', onsubmit: e => { e.preventDefault(); addSearch(searchInput.value); searchInput.blur(); } }, icon('search'), searchInput),
+    h('form.search', { role: 'search', onsubmit: e => {
+      e.preventDefault();
+      const q = searchInput.value.trim();
+      if (q) { searchInput.blur(); searchFor(q); }
+    } }, icon('search'), searchInput),
     iconButton(t('account'), 'user', e => openAccount(e.currentTarget)),
   ), h('.bar-genres', {}, h('.genres-box', {}, genresNav)));
   tabs.append(...PAGES.map(([hash, label, iconName]) => pageLink(hash, icon(iconName), t(label))));
@@ -108,17 +112,9 @@ function markPage(page) {
   }
 }
 
-let searchTimer;
+// Si cerca con Invio. Mentre si scrive la pagina non cambia; svuotando il campo tornano le ricerche recenti.
 function onSearch() {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    const q = searchInput.value.trim();
-    const hash = q ? `#cerca/${encodeURIComponent(q)}` : '#cerca';
-    const searching = here().split('/')[0] === 'cerca';
-    if (!q && !searching) return;
-    // Mentre si scrive cambia la stessa pagina: "indietro" non deve ripassare ogni lettera.
-    if (searching) { history.replaceState(null, '', hash); route(); } else location.hash = hash;
-  }, 250);
+  if (!searchInput.value.trim() && here().startsWith('cerca/')) location.hash = '#cerca';
 }
 
 // ── Menu fluttuanti ──
@@ -483,15 +479,14 @@ function listsPage() {
 let searchType = 'all'; // tutti, film o serie: resta scelto mentre si cambiano le parole
 let results = null;     // il riquadro dei risultati, finché si resta nella ricerca
 
-const searchFor = q => { searchInput.value = q; location.hash = `#cerca/${encodeURIComponent(q)}`; };
+const searchFor = q => { addSearch(q); searchInput.value = q; location.hash = `#cerca/${encodeURIComponent(q)}`; };
 
 function searchPage(query) {
   if (document.activeElement !== searchInput) searchInput.value = query;
   const heading = query ? t('results_for', { q: query }) : t('search_page');
-  // Tra una lettera e l'altra la pagina resta la stessa: i risultati cambiano quando i nuovi sono pronti.
+  // Tra una ricerca e l'altra la pagina resta la stessa: i risultati cambiano quando i nuovi sono pronti.
   if (!results?.isConnected) {
-    // Si ricorda una ricerca quando ha portato a un titolo, non a ogni lettera.
-    results = h('.search-results', { onclick: e => { if (results.dataset.q && e.target.closest('a')) addSearch(results.dataset.q); } });
+    results = h('.search-results');
     show('cerca', heading, h('header.page-head', { 'aria-live': 'polite' }, h('h1', {}, heading)), h('.page-body.search-filter'), results);
   } else {
     turn++;
@@ -514,7 +509,6 @@ const typeFilter = query => h('.chips', { role: 'group', 'aria-label': t('search
 // Campo vuoto: le ultime ricerche e cosa si guarda in questi giorni.
 function showSearchStart() {
   results.removeAttribute('aria-busy');
-  delete results.dataset.q;
   const recentSearches = getSearches();
   results.replaceChildren(...[
     recentSearches.length && h('section.row.recent', {}, h('h2', {}, t('recent_searches')),
@@ -551,7 +545,6 @@ async function showResults(query) {
         notes = [h('p.search-note', {}, t('did_you_mean'), ' ', h('button.link', { type: 'button', onclick: () => searchFor(better) }, better))];
       }
     }
-    box.dataset.q = used;
     const top = found.items[0];
     const people = person && row(t('titles_with', { name: person.name }), async () => person.items);
     const grid = found.items.length && resultGrid(found, used, type, now);
