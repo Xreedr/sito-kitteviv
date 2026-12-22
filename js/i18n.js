@@ -80,6 +80,15 @@ const TEXT = {
   // Ricerca
   results_for: ['Risultati per “{q}”', 'Results for “{q}”', 'Résultats pour « {q} »', 'Resultados de «{q}»', 'Ergebnisse für „{q}“'],
   no_results: ['Nessun titolo trovato. Prova con meno parole o con il titolo originale.', 'No titles found. Try fewer words or the original title.', 'Aucun titre trouvé. Essayez moins de mots ou le titre original.', 'No hay títulos. Prueba con menos palabras o con el título original.', 'Keine Titel gefunden. Versuche weniger Wörter oder den Originaltitel.'],
+  search_page: ['Cerca', 'Search', 'Recherche', 'Buscar', 'Suche'],
+  search_filter: ['Tipo di titolo', 'Type of title', 'Type de titre', 'Tipo de título', 'Art des Titels'],
+  all_titles: ['Tutti', 'All', 'Tous', 'Todos', 'Alle'],
+  recent_searches: ['Ricerche recenti', 'Recent searches', 'Recherches récentes', 'Búsquedas recientes', 'Letzte Suchen'],
+  remove_search: ['Togli “{q}” dalle ricerche recenti', 'Remove “{q}” from recent searches', 'Retirer « {q} » des recherches récentes', 'Quitar «{q}» de las búsquedas recientes', '„{q}“ aus den letzten Suchen entfernen'],
+  corrected: ['Niente per “{q}”: ecco i risultati per “{better}”.', 'Nothing for “{q}”: showing results for “{better}”.', 'Rien pour « {q} » : voici les résultats pour « {better} ».', 'Nada para «{q}»: estos son los resultados de «{better}».', 'Nichts für „{q}“: hier sind die Ergebnisse für „{better}“.'],
+  did_you_mean: ['Forse cercavi', 'Did you mean', 'Vouliez-vous dire', 'Quizá buscabas', 'Meintest du'],
+  titles_with: ['{name}: film e serie', '{name}: movies and shows', '{name} : films et séries', '{name}: películas y series', '{name}: Filme und Serien'],
+  similar_to: ['Simili a {name}', 'More like {name}', 'Similaires à {name}', 'Parecidos a {name}', 'Ähnlich wie {name}'],
   movie: ['Film', 'Movie', 'Film', 'Película', 'Film'],
   show: ['Serie', 'Show', 'Série', 'Serie', 'Serie'],
 

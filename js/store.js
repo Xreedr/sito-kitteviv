@@ -222,3 +222,14 @@ export function toggleInList(listId, item) {
   saveLists(lists);
   return !present;
 }
+
+// ── Ricerche recenti: solo su questo dispositivo ──
+const MAX_SEARCHES = 8;
+export const getSearches = () => read('searches', []);
+export const dropSearch = q => write('searches', getSearches().filter(x => x.toLowerCase() !== q.toLowerCase()));
+export function addSearch(text) {
+  const q = text.trim();
+  if (q.length < 2) return;
+  dropSearch(q);
+  write('searches', [q, ...getSearches()].slice(0, MAX_SEARCHES));
+}

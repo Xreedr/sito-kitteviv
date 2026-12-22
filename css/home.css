@@ -125,12 +125,13 @@
   .saved:hover > .round, .saved > .round:focus-visible { opacity: 1; }
   .saved-link:hover .saved-play { opacity: 1; }
   .bar-nav > :hover, .genres a:hover, .pick button:hover { background: var(--superficie-chiara); }
+  .chip:not([aria-pressed='true']):hover { background: var(--superficie-chiara); }
   .arrow:hover { background: var(--superficie); }
   .bar .round:hover { background: var(--superficie-chiara); }
   .preview-actions .round:hover { background: var(--velo-chiaro-3); }
 }
 
-:is(.bar-nav > *, .genres a, .pick button, .tabs > *, .card, .saved-link, .rank):active { scale: .97; }
+:is(.bar-nav > *, .genres a, .pick button, .chip, .tabs > *, .card, .saved-link, .rank):active { scale: .97; }
 
 .poster-image { display: block; aspect-ratio: 2 / 3; border-radius: var(--r-l); overflow: hidden; background: var(--superficie); }
 .poster-image img { width: 100%; height: 100%; object-fit: cover; }
@@ -150,6 +151,24 @@ main { padding-bottom: var(--s8); min-height: 100dvh; outline: none; }
 .page-body { padding: var(--s5) var(--lato) 0; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--s4); }
 .grid .card { width: auto; }
+.grid-end { min-height: 1px; }
+
+/* ── Ricerca ── */
+.search-results { transition: opacity var(--d-media); }
+.search-results[aria-busy] { opacity: .6; }
+.search-filter:empty { display: none; }
+.search-note { color: var(--testo-spento); overflow-wrap: anywhere; }
+.search-note .link { min-height: 44px; color: var(--occhio); font-weight: 600; }
+.recent .chips { padding: var(--s3) var(--lato) 0; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; list-style: none; }
+.chip { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding: var(--s2) var(--s4); border-radius: var(--r-m); background: var(--superficie); font-weight: 500; }
+.chip .icon { width: 18px; height: 18px; flex: none; color: var(--testo-spento); }
+.chip[aria-pressed='true'] { background: var(--testo); color: var(--notte); }
+.chip-pair { display: flex; max-width: 100%; }
+.chip-pair .chip { min-width: 0; }
+.chip-pair .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-pair .chip:first-child { border-radius: var(--r-m) 0 0 var(--r-m); }
+.chip-pair .chip:last-child { flex: none; padding: var(--s2) 13px; border-radius: 0 var(--r-m) var(--r-m) 0; }
 
 .new-list { display: flex; gap: var(--s3); max-width: 520px; }
 .new-list .btn { flex: none; }

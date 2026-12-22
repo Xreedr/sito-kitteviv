@@ -7,8 +7,9 @@ import {
 } from './tmdb.js';
 import {
   getHistory, findInHistory, putInHistory, dropFromHistory, playTarget, getVideo, setSeen, watchUrl, sync, syncSoon,
-  getLists, saveLists, syncLists, createList, toggleInList, inList,
+  getLists, saveLists, syncLists, createList, toggleInList, inList, getSearches, addSearch, dropSearch,
 } from './store.js';
+import { searchTitles, searchWithYear, correct, searchPerson } from './search.js';
 import {
   h, icon, brand, tail, clock, timeLeft, button, iconButton, toast, topLayer, message, episodeRow,
 } from './ui.js';
@@ -38,12 +39,21 @@ const pageLink = (hash, ...content) => (hash === 'generi'
   : h('a', { href: `#${hash}`, 'data-page': hash }, ...content));
 
 function buildBars() {
-  searchInput = h('input.input', { type: 'search', placeholder: t('search'), 'aria-label': t('search'), autocomplete: 'off', oninput: onSearch });
+  searchInput = h('input.input', { type: 'search', placeholder: t('search'), 'aria-label': t('search'), autocomplete: 'off', enterkeyhint: 'search',
+    oninput: onSearch,
+    // Un tocco sul campo vuoto apre le ricerche recenti. Con Tab no: il focus da solo non cambia pagina.
+    onclick: () => { if (!searchInput.value && here() !== 'cerca') location.hash = '#cerca'; },
+    onkeydown: e => {
+      if (e.key !== 'ArrowDown') return;
+      const first = view.querySelector('.search-results a, .search-results button');
+      if (first) { e.preventDefault(); first.focus(); }
+    },
+  });
   genresNav = h('nav.genres', { id: 'genres', 'aria-label': t('genres'), onclick: e => { if (e.target.closest('a')) closeGenres(); } });
   bar.append(h('.bar-row', {},
     brand('#'),
     h('nav.bar-nav', {}, PAGES.map(([hash, label]) => pageLink(hash, t(label), hash === 'generi' && icon('down')))),
-    h('form.search', { role: 'search', onsubmit: e => { e.preventDefault(); searchInput.blur(); } }, icon('search'), searchInput),
+    h('form.search', { role: 'search', onsubmit: e => { e.preventDefault(); addSearch(searchInput.value); searchInput.blur(); } }, icon('search'), searchInput),
     iconButton(t('account'), 'user', e => openAccount(e.currentTarget)),
   ), h('.bar-genres', {}, h('.genres-box', {}, genresNav)));
   tabs.append(...PAGES.map(([hash, label, iconName]) => pageLink(hash, icon(iconName), t(label))));
@@ -103,11 +113,12 @@ function onSearch() {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     const q = searchInput.value.trim();
-    const hash = q ? `#cerca/${encodeURIComponent(q)}` : '#';
-    if (!q && !here().startsWith('cerca/')) return;
+    const hash = q ? `#cerca/${encodeURIComponent(q)}` : '#cerca';
+    const searching = here().split('/')[0] === 'cerca';
+    if (!q && !searching) return;
     // Mentre si scrive cambia la stessa pagina: "indietro" non deve ripassare ogni lettera.
-    if (q && here().startsWith('cerca/')) { history.replaceState(null, '', hash); route(); } else location.hash = hash;
-  }, 300);
+    if (searching) { history.replaceState(null, '', hash); route(); } else location.hash = hash;
+  }, 250);
 }
 
 // ── Menu fluttuanti ──
@@ -467,17 +478,123 @@ function listsPage() {
       }))) : message(t('empty_list'), null, 'lista-vuota'))));
 }
 
-async function searchPage(query) {
+// ── Ricerca ──
+
+let searchType = 'all'; // tutti, film o serie: resta scelto mentre si cambiano le parole
+let results = null;     // il riquadro dei risultati, finché si resta nella ricerca
+
+const searchFor = q => { searchInput.value = q; location.hash = `#cerca/${encodeURIComponent(q)}`; };
+
+function searchPage(query) {
   if (document.activeElement !== searchInput) searchInput.value = query;
-  const body = h('.page-body');
-  show(null, t('results_for', { q: query }), head(t('results_for', { q: query })), body);
-  const now = turn;
-  try {
-    const found = await titles('/search/multi', null, { query });
-    if (now === turn) body.append(found.length ? h('.grid', {}, found.map(card)) : message(t('no_results'), null, 'nessun-risultato'));
-  } catch {
-    if (now === turn) body.append(message(t('page_error'), () => searchPage(query), 'errore'));
+  const heading = query ? t('results_for', { q: query }) : t('search_page');
+  // Tra una lettera e l'altra la pagina resta la stessa: i risultati cambiano quando i nuovi sono pronti.
+  if (!results?.isConnected) {
+    // Si ricorda una ricerca quando ha portato a un titolo, non a ogni lettera.
+    results = h('.search-results', { onclick: e => { if (results.dataset.q && e.target.closest('a')) addSearch(results.dataset.q); } });
+    show('cerca', heading, h('header.page-head', { 'aria-live': 'polite' }, h('h1', {}, heading)), h('.page-body.search-filter'), results);
+  } else {
+    turn++;
+    closePreview();
+    document.title = `${heading} – Kitteviv`;
+    view.querySelector('h1').textContent = heading;
   }
+  view.querySelector('.search-filter').replaceChildren(query ? typeFilter(query) : '');
+  if (query) showResults(query);
+  else showSearchStart();
+}
+
+const typeFilter = query => h('.chips', { role: 'group', 'aria-label': t('search_filter') },
+  [['all', 'all_titles'], ['movie', 'movies'], ['tv', 'shows']].map(([type, label]) => h('button.chip', {
+    type: 'button',
+    'aria-pressed': String(searchType === type),
+    onclick: () => { searchType = type; searchPage(query); view.querySelector('.search-filter [aria-pressed="true"]').focus(); },
+  }, t(label))));
+
+// Campo vuoto: le ultime ricerche e cosa si guarda in questi giorni.
+function showSearchStart() {
+  results.removeAttribute('aria-busy');
+  delete results.dataset.q;
+  const recentSearches = getSearches();
+  results.replaceChildren(...[
+    recentSearches.length && h('section.row.recent', {}, h('h2', {}, t('recent_searches')),
+      h('ul.chips', {}, recentSearches.map(q => h('li.chip-pair', {},
+        h('button.chip', { type: 'button', onclick: () => searchFor(q) }, icon('restart'), h('span', {}, q)),
+        h('button.chip', { type: 'button', 'aria-label': t('remove_search', { q }), onclick: () => { dropSearch(q); showSearchStart(); } }, icon('close')))))),
+    row(t('top10'), async () => (await trendingToday()).slice(0, 10), rank),
+    row(t('trending'), () => titles('/trending/all/week')),
+  ].filter(Boolean));
+}
+
+async function showResults(query) {
+  const now = turn, type = searchType, box = results;
+  box.setAttribute('aria-busy', 'true');
+  if (!box.querySelector('.grid')) {
+    box.replaceChildren(h('.page-body', {}, h('.grid', { 'aria-hidden': 'true' }, Array.from({ length: 12 }, () => h('span.card.skeleton')))));
+  }
+  try {
+    const personFound = searchPerson(query, type).catch(() => null);
+    let used = query, notes = [];
+    let found = await searchTitles(query, type);
+    if (!found.items.length) found = (await searchWithYear(query, type)) || found;
+    const person = await personFound;
+    if (now !== turn) return;
+    // Niente di noto: forse è scritto male.
+    if (!person && found.votes < 100) {
+      const better = await correct(query, type).catch(() => null);
+      if (now !== turn) return;
+      if (better && !found.items.length) {
+        const fixed = await searchTitles(better, type);
+        if (now !== turn) return;
+        if (fixed.items.length) { found = fixed; used = better; notes = [h('p.search-note', {}, t('corrected', { q: query, better }))]; }
+      } else if (better) {
+        notes = [h('p.search-note', {}, t('did_you_mean'), ' ', h('button.link', { type: 'button', onclick: () => searchFor(better) }, better))];
+      }
+    }
+    box.dataset.q = used;
+    const top = found.items[0];
+    const people = person && row(t('titles_with', { name: person.name }), async () => person.items);
+    const grid = found.items.length && resultGrid(found, used, type, now);
+    // "nolan" cerca il regista, "matrix" il film: decide quanto sono noti i titoli trovati.
+    const personFirst = person && (found.votes < 500 || !found.named);
+    box.replaceChildren(...[
+      notes.length && h('.page-body', {}, notes),
+      personFirst && people, grid, !personFirst && people,
+      found.named && found.votes >= 500 && !found.more && row(t('similar_to', { name: top.name }), () => titles(`/${top.type}/${top.id}/recommendations`, top.type)),
+      !grid && !people && h('.page-body', {}, message(t('no_results'), null, 'nessun-risultato')),
+      !grid && !people && row(t('trending'), () => titles('/trending/all/week')),
+    ].filter(Boolean));
+  } catch {
+    if (now === turn) box.replaceChildren(h('.page-body', {}, message(t('page_error'), () => searchPage(query), 'errore')));
+  }
+  if (now === turn) box.removeAttribute('aria-busy');
+}
+
+// La griglia si allunga da sola quando si arriva in fondo.
+function resultGrid(first, query, type, now) {
+  const seen = new Set();
+  const fresh = items => items.filter(x => !seen.has(`${x.type}${x.id}`) && seen.add(`${x.type}${x.id}`)).map(card);
+  const grid = h('.grid', {}, fresh(first.items));
+  const body = h('.page-body', {}, grid);
+  if (!first.more) return body;
+  let page = 1;
+  const end = h('.grid-end');
+  end.load = async () => {
+    end.replaceChildren();
+    try {
+      const next = await searchTitles(query, type, ++page);
+      if (now !== turn) return;
+      grid.append(...fresh(next.items));
+      if (next.more) onApproach.observe(end);
+      else end.remove();
+    } catch {
+      page--;
+      if (now === turn) end.replaceChildren(message(t('row_error'), end.load, 'errore'));
+    }
+  };
+  onApproach.observe(end);
+  body.append(end);
+  return body;
 }
 
 // ── Scheda del titolo ──
@@ -672,7 +789,7 @@ function route() {
   else if (page === 'serie') showsPage();
   else if (page === 'genere') genrePage(arg);
   else if (page === 'liste') listsPage();
-  else if (page === 'cerca' && arg) searchPage(arg);
+  else if (page === 'cerca') searchPage(arg);
   else homePage();
   if (document.activeElement !== searchInput) view.focus({ preventScroll: true });
   scrollTo(0, 0);
