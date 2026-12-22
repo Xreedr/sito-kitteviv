@@ -11,6 +11,7 @@ Strumento di lavoro, non un manuale. I token stanno in cima a `css/base.css`; i 
 | Colore | `--notte` | `#0e0f1c` | sfondo delle pagine |
 | | `--notte-fondo` | `#080811` | player, barra in basso, livello più scuro |
 | | `--superficie` / `--superficie-chiara` | `#191b2e` / `#2a2d47` | superfici / hover e superfici sopra superfici |
+| | `--cifra` | `#62668f` | numeri della classifica (3.5:1 su `--notte`) |
 | | `--testo` / `--testo-spento` | `#eeedf5` / `#a3a6c2` | testo / testo secondario (7.1:1 su `--superficie`) |
 | | `--gatto` | `#8e7cff` | **solo** il gatto-K e la riga dei progressi |
 | | `--occhio` / `--occhio-chiaro` | `#f4c152` / `#f8d27f` | azione principale, focus, voto, voce attiva / suo hover |
