@@ -70,8 +70,8 @@ function next(current, way) {
   if (track && across) return nearest(from, all.filter(el => track.contains(el)), way);
 
   // Si resta nella stessa colonna finché c'è qualcosa; la barra in alto si raggiunge solo dalla cima.
-  const group = current.closest('.bar, .side, .stage');
-  const near = all.filter(el => el.closest('.bar, .side, .stage') === group);
+  const group = current.closest('.bar, .side, .stage, .similar');
+  const near = all.filter(el => el.closest('.bar, .side, .stage, .similar') === group);
   const column = current.closest('.side, .stage');
   const found = nearest(from, near, way, column);
   if (found) return found;
@@ -84,7 +84,12 @@ function next(current, way) {
     const far = el => Math.abs(x(el.getBoundingClientRect()) - x(from));
     return inBar.reduce((a, b) => (far(a) <= far(b) ? a : b));
   }
-  return nearest(from, others, way);
+  // Su e Giù portano alla colonna che sta davvero sopra o sotto, non a quella di fianco.
+  const inLine = others.filter(el => {
+    const r = el.closest('.side, .stage')?.getBoundingClientRect();
+    return !r || gap(from.left, from.right, r.left, r.right) === 0;
+  });
+  return nearest(from, inLine, way) || nearest(from, others, way);
 }
 
 // Primo passo: il pulsante principale, o la prima cosa sullo schermo.
@@ -156,6 +161,8 @@ document.addEventListener('keydown', e => {
 // Indietro sui telecomandi che lo mandano alla pagina: prima chiude i menu, poi torna alla pagina di prima.
 function goBack(e) {
   if (document.fullscreenElement) { e.preventDefault(); document.exitFullscreen(); return; }
+  const over = document.querySelector('.sheet-similar[open]');
+  if (over && !document.querySelector('.float')) { e.preventDefault(); over.close(); return; }
   if (document.querySelector('.float, .genres-open')) {
     e.preventDefault();
     (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));

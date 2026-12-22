@@ -42,6 +42,14 @@ export async function titles(path, type, params) {
     .map(x => toTitle(x, type));
 }
 
+// Titoli simili: prima quelli consigliati a chi ha visto questo, poi quelli dello stesso genere se sono pochi.
+export async function similarTitles(type, id) {
+  const found = await titles(`/${type}/${id}/recommendations`, type);
+  if (found.length < 8) found.push(...await titles(`/${type}/${id}/similar`, type).catch(() => []));
+  const seen = new Set([String(id)]);
+  return found.filter(x => !seen.has(String(x.id)) && seen.add(String(x.id)));
+}
+
 const lang2 = () => getLang().slice(0, 2);
 const imageLangs = () => ({ include_image_language: `${lang2()},en,null` });
 

@@ -229,3 +229,48 @@ main[tabindex='-1']:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ── Righe ── */
+.row { padding-top: var(--s7); }
+.row > h2, .row-head, .row > .message { margin: 0 var(--lato); }
+.row h2 { font-size: var(--t-xl); overflow-wrap: anywhere; }
+.row-head { display: flex; align-items: center; gap: var(--s3); }
+.rail { position: relative; }
+.track {
+  display: flex; gap: var(--s4); overflow: auto hidden; overscroll-behavior-x: contain;
+  padding: var(--s4) var(--lato); scroll-padding: 0 var(--lato); scroll-snap-type: x proximity; scrollbar-width: none;
+}
+.track::-webkit-scrollbar { display: none; }
+.track > * { scroll-snap-align: start; flex: none; }
+.arrow {
+  position: absolute; top: 0; bottom: 0; z-index: 3; width: var(--lato); min-width: 44px;
+  display: none; place-items: center; color: var(--testo); background: var(--velo-notte);
+}
+.arrow .icon { width: 28px; height: 28px; }
+.arrow-prev { left: 0; }
+.arrow-next { right: 0; }
+@media (hover: hover) {
+  .rail:is(:hover, :focus-within) .arrow:not(:disabled) { display: grid; }
+  .arrow:hover { background: var(--superficie); }
+}
+
+/* Locandina verticale: il titolo è già nell'immagine */
+.card { position: relative; display: block; width: 184px; aspect-ratio: 2 / 3; border-radius: var(--r-l); overflow: hidden; background: var(--superficie); }
+.card > img { width: 100%; height: 100%; object-fit: cover; }
+.card-name {
+  position: absolute; inset: 0; display: flex; align-items: flex-end; padding: var(--s4);
+  font: 400 var(--t-m)/var(--i-titoli) var(--font-titoli);
+  background: linear-gradient(to top, var(--velo-fondo), transparent 62%);
+}
+.card:active { scale: .97; }
+
+@media (max-width: 760px) {
+  .row { padding-top: var(--s6); }
+  .row h2 { font-size: var(--t-l); }
+  .card { width: 132px; }
+}
+
+.tv .card { width: 12.5vw; transition: scale var(--d-media) var(--ease-uscita); }
+.tv .card:focus-visible { scale: 1.06; z-index: 2; }
+.tv .track { gap: var(--s5); padding-block: var(--s5); scroll-snap-type: none; }
+.tv .rail .arrow.arrow { display: none; }

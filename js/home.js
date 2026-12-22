@@ -3,7 +3,7 @@
 import { requireSession, currentUser, logout } from './session.js';
 import { t, tn, LANGS, getLang, setLang } from './i18n.js';
 import {
-  tmdb, titles, image, resize, titleDetails, pickLogo, pickTrailer, ageRating, seasonEpisodes, today, GENRES, genreNames,
+  tmdb, titles, similarTitles, image, resize, titleDetails, pickLogo, pickTrailer, ageRating, seasonEpisodes, today, GENRES, genreNames,
 } from './tmdb.js';
 import {
   getHistory, findInHistory, putInHistory, dropFromHistory, playTarget, getVideo, setSeen, watchUrl, sync, syncSoon,
@@ -12,6 +12,7 @@ import {
 import { searchTitles, searchWithYear, correct, searchPerson } from './search.js';
 import {
   h, icon, brand, tail, clock, timeLeft, button, iconButton, toast, topLayer, message, episodeRow,
+  picture, cover, posterCard, rail, EMPTY_BACKDROP,
 } from './ui.js';
 import { isTV, setTV } from './remote.js';
 
@@ -23,9 +24,6 @@ const view = document.getElementById('view');
 const sheet = document.getElementById('sheet');
 
 const titleHref = x => `#titolo/${x.type}/${x.id}`;
-const picture = (src, props) => (src ? h('img', { src, alt: '', loading: 'lazy', ...props }) : null);
-// Quando TMDB non ha l'immagine: una locandina o uno sfondo vuoti, mai un buco.
-const EMPTY_POSTER = 'img/locandina-vuota.svg', EMPTY_BACKDROP = 'img/sfondo-vuoto.svg';
 const isTitle = hash => hash.startsWith('titolo/');
 const here = () => decodeURIComponent(location.hash.slice(1));
 
@@ -185,39 +183,11 @@ function openPicker(anchor, title) {
 
 // ── Righe ──
 
-// Il titolo è già stampato sulla locandina: lo scriviamo noi solo quando la locandina manca.
-const cover = (poster, name) => [picture(poster || EMPTY_POSTER), !poster && h('span.card-name', {}, name)];
-
-const card = x => h('a.card', { href: titleHref(x), 'aria-label': x.name, 'data-title': JSON.stringify(x) },
-  cover(image(x.poster, 'w342'), x.name));
+const card = x => posterCard(x, titleHref(x));
 
 const rank = (x, i) => h('a.rank', { href: titleHref(x), 'aria-label': `${i + 1}. ${x.name}` },
   h('span.rank-number', { 'aria-hidden': 'true' }, String(i + 1)),
   h('span.poster-image', {}, cover(image(x.poster, 'w342'), x.name)));
-
-function rail(items) {
-  const track = h('.track', {}, items);
-  const move = way => track.scrollBy({ left: way * track.clientWidth * 0.8, behavior: 'smooth' });
-  const prev = h('button.arrow.arrow-prev', { type: 'button', tabindex: -1, 'aria-label': t('scroll_prev'), onclick: () => move(-1) }, icon('left'));
-  const next = h('button.arrow.arrow-next', { type: 'button', tabindex: -1, 'aria-label': t('scroll_next'), onclick: () => move(1) }, icon('right'));
-  const update = () => {
-    prev.disabled = track.scrollLeft < 8;
-    next.disabled = track.scrollLeft + track.clientWidth > track.scrollWidth - 8;
-  };
-  track.addEventListener('scroll', update, { passive: true });
-  // Frecce sinistra e destra: il focus passa al titolo accanto.
-  track.addEventListener('keydown', e => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const all = [...track.children];
-    const pos = all.findIndex(x => x.contains(document.activeElement));
-    const target = all[pos + (e.key === 'ArrowRight' ? 1 : -1)];
-    if (pos < 0 || !target) return;
-    e.preventDefault();
-    (target.matches('a, button') ? target : target.querySelector('a, button'))?.focus();
-  });
-  new ResizeObserver(update).observe(track);
-  return h('.rail', {}, track, prev, next);
-}
 
 // Le righe si caricano quando stanno per entrare nello schermo.
 const onApproach = new IntersectionObserver(entries => {
@@ -686,7 +656,8 @@ async function openTitle(type, id) {
       h('.actions', {},
         button(label, { look: 'main', iconName: 'play', href: watchUrl(type, id, v.s, v.e) }),
         button(t('add_to_list'), { iconName: 'plus', onclick: e => openPicker(e.currentTarget, title) }),
-        trailer && button(t('trailer'), { iconName: 'film', onclick: () => playTrailer(media, trailer) })),
+        trailer && button(t('trailer'), { iconName: 'film', onclick: () => playTrailer(media, trailer) }),
+        button(t(tv ? 'similar_shows' : 'similar_movies'), { iconName: 'grid', 'aria-haspopup': 'dialog', onclick: () => openSimilar(title) })),
       v.ratio ? h('.sheet-line', {}, tail(v.ratio, { size: 'medium' }), h('span', {}, timeLeft(v))) : null,
     ].filter(Boolean));
   };
@@ -704,6 +675,41 @@ async function openTitle(type, id) {
   // Con il telecomando si parte da "Guarda", non dalla X.
   if (isTV() && (document.activeElement === close || !sheet.contains(document.activeElement))) top.querySelector('.btn-main').focus({ preventScroll: true });
   if (type === 'tv') body.append(episodesBlock(d, id, drawTop));
+}
+
+// Titoli simili, in un secondo riquadro sopra la scheda. Sta prima della scheda nella pagina, così il telecomando
+// e gli avvisi lo trovano per primo.
+const similar = h('dialog.sheet.sheet-similar');
+sheet.before(similar);
+similar.addEventListener('click', e => { if (e.target === similar) similar.close(); });
+similar.addEventListener('close', () => similar.replaceChildren());
+
+async function openSimilar(title) {
+  sheet.querySelector('.sheet-media iframe')?.remove(); // il trailer non deve continuare sotto
+  const heading = t('similar_to', { name: title.name });
+  const body = h('.sheet-body', {}, h('.grid', { 'aria-hidden': 'true' }, Array.from({ length: 12 }, () => h('span.card.skeleton'))));
+  similar.setAttribute('aria-label', heading);
+  similar.replaceChildren(iconButton(t('close'), 'close', () => similar.close()), h('h2', {}, heading), body);
+  similar.showModal();
+  similar.scrollTop = 0;
+  // Il titolo scelto prende il posto di questo nella scheda: chiudendola si torna alla pagina, non indietro di uno.
+  const pick = x => e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    similar.close();
+    history.replaceState(null, '', titleHref(x));
+    openTitle(x.type, x.id);
+    if (!isTV()) sheet.querySelector('.round').focus({ preventScroll: true });
+  };
+  const load = async () => {
+    try {
+      const items = await similarTitles(title.type, title.id);
+      if (!body.isConnected) return;
+      body.replaceChildren(items.length ? h('.grid', {}, items.map(x => posterCard(x, titleHref(x), { onclick: pick(x) }))) : message(t('no_similar'), null, 'nessun-risultato'));
+      if (isTV()) body.querySelector('a')?.focus({ preventScroll: true });
+    } catch { if (body.isConnected) body.replaceChildren(message(t('row_error'), load, 'errore')); }
+  };
+  load();
 }
 
 function playTrailer(media, key) {
@@ -813,6 +819,7 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
 
 let shown = null; // la pagina sotto la scheda
 function route() {
+  similar.close();
   const hash = here();
   if (isTitle(hash)) {
     titleOpenedHere = shown !== null;

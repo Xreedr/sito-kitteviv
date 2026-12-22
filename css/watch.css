@@ -57,3 +57,6 @@ body { background: var(--notte-fondo); }
   .up-next .btn { min-height: 44px; padding: var(--s2) var(--s3); }
   .info .actions .btn { flex: 1 1 auto; }
 }
+
+/* Titoli simili, sotto tutto il resto */
+.similar { padding: 0 0 var(--s8); max-width: 1900px; margin: 0 auto; }

@@ -101,6 +101,9 @@ const TEXT = {
   // Scheda
   trailer: ['Trailer', 'Trailer', 'Bande-annonce', 'Tráiler', 'Trailer'],
   add_to_list: ['Aggiungi a una lista', 'Add to a list', 'Ajouter à une liste', 'Añadir a una lista', 'Zu einer Liste hinzufügen'],
+  similar_shows: ['Serie simili', 'Similar shows', 'Séries similaires', 'Series parecidas', 'Ähnliche Serien'],
+  similar_movies: ['Film simili', 'Similar movies', 'Films similaires', 'Películas parecidas', 'Ähnliche Filme'],
+  no_similar: ['Non ci sono ancora titoli simili a questo.', 'There are no similar titles yet.', 'Pas encore de titres similaires.', 'Aún no hay títulos parecidos.', 'Noch keine ähnlichen Titel.'],
   no_overview: ['Manca la descrizione in questa lingua.', 'No description in this language.', 'Pas de description dans cette langue.', 'No hay descripción en este idioma.', 'Keine Beschreibung in dieser Sprache.'],
   seasons: ['{n} stagioni', '{n} seasons', '{n} saisons', '{n} temporadas', '{n} Staffeln'],
   seasons_1: ['{n} stagione', '{n} season', '{n} saison', '{n} temporada', '{n} Staffel'],

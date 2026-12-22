@@ -181,3 +181,40 @@ export function pullToRefresh() {
   addEventListener('touchcancel', reset);
 }
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) pullToRefresh();
+
+// ── Locandine e righe ──
+
+export const picture = (src, props) => (src ? h('img', { src, alt: '', loading: 'lazy', ...props }) : null);
+// Quando TMDB non ha l'immagine: una locandina o uno sfondo vuoti, mai un buco.
+const EMPTY_POSTER = 'img/locandina-vuota.svg';
+export const EMPTY_BACKDROP = 'img/sfondo-vuoto.svg';
+
+// Il titolo è già stampato sulla locandina: lo scriviamo noi solo quando la locandina manca.
+export const cover = (poster, name) => [picture(poster || EMPTY_POSTER), !poster && h('span.card-name', {}, name)];
+
+export const posterCard = (x, href, props) => h('a.card', { href, 'aria-label': x.name, 'data-title': JSON.stringify(x), ...props },
+  cover(image(x.poster, 'w342'), x.name));
+
+export function rail(items) {
+  const track = h('.track', {}, items);
+  const move = way => track.scrollBy({ left: way * track.clientWidth * 0.8, behavior: 'smooth' });
+  const prev = h('button.arrow.arrow-prev', { type: 'button', tabindex: -1, 'aria-label': t('scroll_prev'), onclick: () => move(-1) }, icon('left'));
+  const next = h('button.arrow.arrow-next', { type: 'button', tabindex: -1, 'aria-label': t('scroll_next'), onclick: () => move(1) }, icon('right'));
+  const update = () => {
+    prev.disabled = track.scrollLeft < 8;
+    next.disabled = track.scrollLeft + track.clientWidth > track.scrollWidth - 8;
+  };
+  track.addEventListener('scroll', update, { passive: true });
+  // Frecce sinistra e destra: il focus passa al titolo accanto.
+  track.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const all = [...track.children];
+    const pos = all.findIndex(x => x.contains(document.activeElement));
+    const target = all[pos + (e.key === 'ArrowRight' ? 1 : -1)];
+    if (pos < 0 || !target) return;
+    e.preventDefault();
+    (target.matches('a, button') ? target : target.querySelector('a, button'))?.focus();
+  });
+  new ResizeObserver(update).observe(track);
+  return h('.rail', {}, track, prev, next);
+}

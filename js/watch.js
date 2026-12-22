@@ -1,11 +1,11 @@
 // Player: riparte dal punto salvato e salva dove sei mentre guardi.
 import { requireSession } from './session.js';
 import { t, tn, getLang } from './i18n.js';
-import { titleDetails, seasonEpisodes, nextEpisode, image } from './tmdb.js';
+import { titleDetails, seasonEpisodes, nextEpisode, similarTitles, image } from './tmdb.js';
 import {
   getVideo, saveVideo, setSeen, isFinished, playTarget, findInHistory, putInHistory, dropFromHistory, watchUrl, sync, syncSoon,
 } from './store.js';
-import { h, icon, brand, tail, setTail, clock, timeLeft, button, message, episodeRow } from './ui.js';
+import { h, icon, brand, tail, setTail, clock, timeLeft, button, message, episodeRow, posterCard, rail } from './ui.js';
 import { isTV } from './remote.js';
 
 requireSession();
@@ -250,6 +250,19 @@ async function drawEpisodes(scroll) {
   } catch { list.replaceChildren(h('li', {}, message(t('row_error'), () => drawEpisodes(scroll), 'errore'))); }
 }
 
+// ── Titoli simili ──
+
+// Una volta sola: cambiando episodio restano gli stessi. Se non arrivano, la riga non compare.
+async function drawSimilar() {
+  const box = el('similar');
+  if (box.childElementCount) return;
+  const items = await similarTitles(type, id).catch(() => []);
+  if (!items.length || box.childElementCount) return;
+  box.append(h('h2', {}, t(type === 'tv' ? 'similar_shows' : 'similar_movies')),
+    rail(items.map(x => posterCard(x, `home.html#titolo/${x.type}/${x.id}`))));
+  box.hidden = false;
+}
+
 function inPlace(ev, season, number) {
   if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return; // nuova scheda del browser
   ev.preventDefault();
@@ -290,6 +303,7 @@ async function loadInfo() {
     syncSoon();
     drawInfo();
     drawEpisodes(true);
+    drawSimilar();
   } catch {
     if (wanted === `${s}/${e}`) info.append(message(t('page_error'), loadInfo, 'errore'));
   }
