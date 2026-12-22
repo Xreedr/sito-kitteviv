@@ -138,7 +138,7 @@
 
 /* Classifica: il numero è la posizione vera. Lo spazio vuoto sotto la cifra si taglia, o la riga scorre in verticale */
 .rank { display: flex; align-items: flex-end; border-radius: var(--r-l); }
-.rank-number { font: 400 8.5rem/.78 var(--font-titoli); letter-spacing: -.08em; overflow-y: clip; color: var(--superficie-chiara); margin-right: -14px; }
+.rank-number { font: 400 8.5rem/.92 var(--font-titoli); letter-spacing: -.08em; overflow-y: clip; color: var(--superficie-chiara); margin-right: -14px; }
 .rank .poster-image { position: relative; width: 148px; }
 
 .skeleton { background: linear-gradient(100deg, var(--superficie) 35%, var(--superficie-chiara) 50%, var(--superficie) 65%) 0 0 / 300% 100%; animation: attesa 1.6s linear infinite; }
