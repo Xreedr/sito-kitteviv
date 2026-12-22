@@ -198,14 +198,40 @@ const onApproach = new IntersectionObserver(entries => {
   }
 }, { rootMargin: '500px' });
 
+// Un titolo già mostrato in una riga più in alto non si ripete sotto. Le classifiche restano intere.
+const FEWEST = 8; // sotto questo numero si riempie coi doppioni, meglio di una riga quasi vuota
+const newPage = () => ({ seen: new Set(), last: Promise.resolve() });
+let shownAbove = newPage(); // null: la pagina non toglie i doppioni
+
+const titleId = x => `${x.type}/${x.id}`;
+
+function withoutRepeats(found, seen, whole) {
+  const fresh = found.filter(x => !seen.has(titleId(x)));
+  const kept = whole ? found : fresh.concat(found.filter(x => seen.has(titleId(x))).slice(0, Math.max(0, FEWEST - fresh.length)));
+  kept.forEach(x => seen.add(titleId(x)));
+  return kept;
+}
+
 function row(title, fetchTitles, draw = card) {
+  const page = shownAbove;
   const body = h('div');
   const section = h('section.row', {}, h('h2', {}, title), body);
   section.load = async () => {
     body.replaceChildren(h('.track', { 'aria-hidden': 'true' }, Array.from({ length: 8 }, () =>
       (draw === rank ? h('span.rank', {}, h('span.poster-image.skeleton')) : h('span.card.skeleton')))));
+    // Le risposte arrivano in ordine sparso: ogni riga aspetta quella sopra.
+    const above = page && page.last;
+    let done;
+    if (page) page.last = new Promise(resolve => { done = resolve; });
     try {
-      const found = await fetchTitles();
+      let found = await fetchTitles();
+      if (page) {
+        await above;
+        // Troppo pochi titoli nuovi: i generi hanno anche una seconda pagina.
+        const fresh = found.filter(x => !page.seen.has(titleId(x)));
+        if (fetchTitles.more && fresh.length < FEWEST) found = found.concat(await fetchTitles.more().catch(() => []));
+        found = withoutRepeats(found, page.seen, draw === rank);
+      }
       if (!found.length) section.remove();
       else body.replaceChildren(rail(found.map(draw)));
     } catch {
@@ -213,12 +239,16 @@ function row(title, fetchTitles, draw = card) {
       again.style.margin = '0 var(--lato)';
       body.replaceChildren(again);
     }
+    if (page) done();
   };
   onApproach.observe(section);
   return section;
 }
 
-const discover = (type, params) => () => titles(`/discover/${type}`, type, params);
+const discover = (type, params) => {
+  const page = n => titles(`/discover/${type}`, type, { ...params, page: n });
+  return Object.assign(() => page(1), { more: () => page(2) });
+};
 const recent = type => {
   const date = type === 'tv' ? 'first_air_date' : 'primary_release_date';
   return { sort_by: `${date}.desc`, [`${date}.lte`]: today(), 'vote_count.gte': 20 };
@@ -403,6 +433,7 @@ function show(page, name, ...content) {
 const head = text => h('header.page-head', {}, h('h1', {}, text));
 
 function homePage() {
+  shownAbove = newPage();
   show('', '', h('section.hero', { id: 'hero' }),
     row(t('top10'), async () => (await trendingToday()).slice(0, 10), rank),
     row(t('trending'), () => titles('/trending/all/week')),
@@ -412,12 +443,14 @@ function homePage() {
 }
 
 function moviesPage() {
+  shownAbove = newPage();
   show('film', t('movies'), head(t('movies')),
     ROWS.popular_movies(), ROWS.now_playing(), ROWS.top_movies(), ROWS.upcoming(), ROWS.recent_movies());
   appendGenreRows('movie', Object.keys(GENRES));
 }
 
 function showsPage() {
+  shownAbove = newPage();
   show('serie', t('shows'), head(t('shows')),
     ROWS.popular_shows(), ROWS.on_air(), ROWS.top_shows(), ROWS.airing_today(), ROWS.recent_shows());
   appendGenreRows('tv', Object.keys(GENRES));
@@ -427,6 +460,7 @@ async function genrePage(key) {
   if (!GENRES[key]) { location.replace('#'); return; }
   const { movie, tv } = GENRES[key];
   const heading = h('h1');
+  shownAbove = newPage();
   const rows = (type, id, popular, top, latest) => (id ? [
     row(t(popular), discover(type, { with_genres: id, sort_by: 'popularity.desc' })),
     row(t(top), discover(type, { with_genres: id, sort_by: 'vote_average.desc', 'vote_count.gte': 300 })),
@@ -518,6 +552,7 @@ const typeFilter = query => h('.chips', { role: 'group', 'aria-label': t('search
 function showSearchStart() {
   results.removeAttribute('aria-busy');
   const recentSearches = getSearches();
+  shownAbove = newPage();
   results.replaceChildren(...[
     recentSearches.length && h('section.row.recent', {}, h('h2', {}, t('recent_searches')),
       h('ul.chips', {}, recentSearches.map(q => h('li.chip-pair', {},
@@ -530,6 +565,7 @@ function showSearchStart() {
 }
 
 async function showResults(query) {
+  shownAbove = null;
   const now = turn, type = searchType, box = results;
   box.setAttribute('aria-busy', 'true');
   if (!box.querySelector('.grid')) {
