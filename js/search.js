@@ -6,30 +6,58 @@ import { tmdb, toTitle } from './tmdb.js';
 const plain = text => (text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
+const PAGES = 3; // pagine di TMDB in ogni pagina di risultati
+
 const typeOf = (x, type) => (type === 'all' ? x.media_type : type);
 const isTitle = (x, type) => typeOf(x, type) !== 'person' && (x.poster_path || x.backdrop_path);
 
-// Prima chi ha il nome cercato, e a parità chi è più conosciuto.
+// Conta soprattutto quanto un titolo è seguito adesso, poi quanti l'hanno votato. Chiamarsi proprio
+// come la ricerca aiuta, ma non basta: con "master" MasterChef viene prima del film "Master".
 function nameMatch(x, q) {
   const names = [x.title, x.name, x.original_title, x.original_name].map(plain);
-  return names.includes(q) ? 3 : names.some(n => n.startsWith(`${q} `)) ? 2 : names.some(n => n.startsWith(q)) ? 1.5 : 0;
+  return names.includes(q) ? 1 : names.some(n => n.startsWith(q)) ? 0.5 : 0;
 }
+const hasWords = (x, q) => [x.title, x.name, x.original_title, x.original_name].some(n => ` ${plain(n)}`.includes(` ${q}`));
 function score(x, q) {
-  return nameMatch(x, q) + Math.log10(1 + (x.vote_count || 0)) + Math.log10(1 + (x.popularity || 0));
+  return nameMatch(x, q) + 2 * Math.log10(1 + (x.popularity || 0)) + Math.log10(1 + (x.vote_count || 0));
 }
 
 // Una pagina di risultati, già ordinata. votes: quanto è noto il titolo più conosciuto.
 // named: il primo risultato si chiama proprio come la ricerca.
+// known: almeno un titolo noto contiene le parole cercate.
 export async function searchTitles(query, type, page = 1) {
-  const data = await tmdb(type === 'all' ? '/search/multi' : `/search/${type}`, { query, page });
+  const path = type === 'all' ? '/search/multi' : `/search/${type}`;
   const q = plain(query);
-  const found = (data.results || []).filter(x => isTitle(x, type)).sort((a, b) => score(b, q) - score(a, q));
+  // TMDB non mette prima i titoli popolari: se ne leggono tre pagine alla volta e si riordinano.
+  const start = (page - 1) * PAGES + 1;
+  const data = await tmdb(path, { query, page: start });
+  const total = data.total_pages || 0;
+  const rest = Array.from({ length: PAGES - 1 }, (_, i) => start + 1 + i).filter(p => p <= total);
+  const [pages, longer] = await Promise.all([
+    Promise.all(rest.map(p => tmdb(path, { query, page: p }).then(d => d.results || [], () => []))),
+    page === 1 && data.results?.length ? longerWords(path, q) : [],
+  ]);
+  const seen = new Set();
+  const found = [...(data.results || []), ...pages.flat(), ...longer]
+    .filter(x => isTitle(x, type) && !seen.has(`${typeOf(x, type)}${x.id}`) && seen.add(`${typeOf(x, type)}${x.id}`))
+    .sort((a, b) => score(b, q) - score(a, q));
   return {
     items: found.map(x => toTitle(x, typeOf(x, type))),
     votes: Math.max(0, ...found.map(x => x.vote_count || 0)),
     named: !!found[0] && nameMatch(found[0], q) > 0,
-    more: page < (data.total_pages || 0),
+    known: found.some(x => x.vote_count >= 300 && hasWords(x, q)),
+    more: start + PAGES - 1 < total,
   };
+}
+
+// Se la parola esiste, TMDB non cerca quelle più lunghe: "master" non trova MasterChef, "masterc" sì.
+// Si prova quindi ogni lettera dopo l'ultima parola e si tengono solo i titoli che la contengono davvero.
+async function longerWords(path, q) {
+  const word = q.split(' ').pop();
+  if (word.length < 4 || !/^[a-z]+$/.test(word)) return [];
+  const found = await Promise.all([...'abcdefghijklmnopqrstuvwxyz'].map(letter =>
+    tmdb(path, { query: q + letter }).then(d => d.results || [], () => [])));
+  return found.flat().filter(x => hasWords(x, q));
 }
 
 // "dune 2021": TMDB non trova niente se l'anno sta insieme al titolo.
