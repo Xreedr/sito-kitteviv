@@ -226,6 +226,12 @@ main { padding-bottom: var(--s8); min-height: 100dvh; outline: none; }
   .sheet .actions .btn { flex: 1 1 auto; }
 }
 
+/* Al tocco la ✕ è sempre visibile: cerchio più piccolo, nell'angolo, ma si tocca su 44px */
+@media (hover: none) {
+  html:not(.tv) .saved > .round { top: 0; right: 0; background: radial-gradient(circle, var(--velo-fondo) 14px, transparent 15px); }
+  html:not(.tv) .saved > .round .icon { width: 16px; height: 16px; }
+}
+
 /* ── Vista TV ── */
 .tv .saved { width: 12.5vw; }
 .tv .grid { grid-template-columns: repeat(auto-fill, minmax(11.5vw, 1fr)); gap: var(--s5); }
