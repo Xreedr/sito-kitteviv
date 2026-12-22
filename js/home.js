@@ -298,6 +298,8 @@ function savedCard(item, { href, video, notes = [], onRemove, removeLabel }) {
     iconButton(removeLabel, 'close', onRemove));
 }
 
+const sameItem = (a, b) => a?.type === b.type && String(a?.id) === String(b.id);
+
 function continueRow() {
   const items = getHistory();
   if (!items.length) return null;
@@ -308,10 +310,15 @@ function continueRow() {
     return savedCard(item, {
       href: watchUrl(item.type, item.id, video.s, video.e), video, notes: [left, right].filter(Boolean),
       removeLabel: `${t('remove_continue')}: ${item.title}`,
-      onRemove: () => {
+      onRemove: e => {
+        const wasFirst = sameItem(getHistory()[0], item);
         dropFromHistory(item.type, item.id);
         syncSoon();
-        refreshTop();
+        // Sparisce solo la sua locandina: la pagina e la riga restano dove sono.
+        const cell = e.currentTarget.closest('.saved'), beside = cell.nextElementSibling || cell.previousElementSibling;
+        if (beside) { cell.remove(); beside.querySelector('a').focus({ preventScroll: true }); }
+        else document.getElementById('continue').remove();
+        if (wasFirst) refreshHero();
         toast(t('removed_continue', { name: item.title }), () => { putInHistory(item); syncSoon(); refreshTop(); });
       },
     });
@@ -373,9 +380,20 @@ function trendingHero(x) {
 const trendingToday = () => titles('/trending/all/day');
 
 // Ridisegna apertura e "Continua a guardare" senza toccare il resto della pagina.
-async function refreshTop() {
-  const hero = document.getElementById('hero');
-  if (!hero) return;
+// Cambia qualcosa in cima alla pagina senza spostare quello che si sta guardando.
+function keepPlace(change) {
+  const anchor = () => document.getElementById('continue') || document.getElementById('hero')?.nextElementSibling;
+  const mark = anchor(), before = mark?.getBoundingClientRect().top;
+  const y = scrollY;
+  view.style.overflowAnchor = 'none'; // la correzione la facciamo noi: Safari non ce l'ha
+  change();
+  const now = mark?.isConnected ? mark : anchor();
+  if (y > 0 && mark && now) scrollBy({ top: now.getBoundingClientRect().top - before, behavior: 'instant' });
+  requestAnimationFrame(() => requestAnimationFrame(() => { view.style.overflowAnchor = ''; }));
+}
+
+async function refreshHero() {
+  if (!document.getElementById('hero')) return;
   const now = turn;
   const last = getHistory()[0];
   let fresh;
@@ -385,10 +403,20 @@ async function refreshTop() {
     if (now !== turn) return;
     fresh = top?.length ? trendingHero(top[0]) : h('section.page-head', { id: 'hero' }, message(t('page_error'), refreshTop, 'errore'));
   }
-  document.getElementById('hero').replaceWith(fresh);
-  document.getElementById('continue')?.remove();
-  const cont = continueRow();
-  if (cont) fresh.after(cont);
+  keepPlace(() => document.getElementById('hero').replaceWith(fresh));
+}
+
+async function refreshTop() {
+  if (!document.getElementById('hero')) return;
+  const now = turn;
+  await refreshHero();
+  if (now !== turn) return;
+  const old = document.getElementById('continue'), cont = continueRow();
+  const at = old?.querySelector('.track').scrollLeft || 0;
+  if (old && cont) old.replaceWith(cont);
+  else if (cont) keepPlace(() => document.getElementById('hero').after(cont));
+  else old?.remove();
+  if (cont) cont.querySelector('.track').scrollLeft = at;
 }
 
 // ── Pagine ──
@@ -457,9 +485,17 @@ function listsPage() {
 
   const undoable = (text, change) => {
     const before = getLists();
+    // La pagina si ridisegna, ma resta dov'era: anche ogni riga tiene il suo scorrimento.
+    const redraw = () => {
+      const tracks = () => [...view.querySelectorAll('.track')];
+      const y = scrollY, at = tracks().map(x => x.scrollLeft);
+      listsPage();
+      tracks().forEach((x, i) => { x.scrollLeft = at[i] || 0; });
+      scrollTo({ top: y, behavior: 'instant' });
+    };
     change();
-    listsPage();
-    toast(text, () => { saveLists(before); listsPage(); });
+    redraw();
+    toast(text, () => { saveLists(before); redraw(); });
   };
 
   const lists = getLists();
@@ -551,7 +587,7 @@ async function showResults(query) {
     const people = person && row(t('titles_with', { name: person.name }), async () => person.items);
     const grid = found.items.length && resultGrid(found, used, type, now);
     // "nolan" cerca il regista, "matrix" il film: decide quanto sono noti i titoli trovati.
-    const personFirst = person && (found.votes < 500 || !found.named);
+    const personFirst = person && !found.known;
     box.replaceChildren(...[
       notes.length && h('.page-body', {}, notes),
       personFirst && people, grid, !personFirst && people,
