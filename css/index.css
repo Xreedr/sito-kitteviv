@@ -21,7 +21,7 @@
 .error:empty { display: none; }
 
 @media (max-width: 860px) {
-  .door { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(170px, 34dvh) auto; align-items: start; padding: 0 var(--s5); }
+  .door { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(120px, 22dvh) auto; align-items: start; padding: 0 var(--s5); }
   .sign .brand-k { right: auto; left: 50%; translate: -50% 0; bottom: 0; height: 88%; }
   .login { margin: 0 auto; padding: var(--s5) 0 var(--s7); gap: var(--s4); }
 }
