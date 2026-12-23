@@ -18,5 +18,7 @@ Installare sulla TV
 La firma dell'app sta in ~/Android/kitteviv.jks e kitteviv.jks.pass, fuori dal progetto.
 Vanno conservati: senza, gli aggiornamenti non si installano sopra l'app vecchia.
 
-Telecomando durante il video: le frecce muovono il puntatore, OK clicca, Indietro esce,
-Canale + o Traccia successiva passano all'episodio dopo.
+Telecomando durante il video: OK mette in pausa, destra e sinistra spostano di 5 secondi, Indietro esce,
+Canale + o Traccia successiva passano all'episodio dopo. Giù o su passano ai pulsanti del player
+(qualità, audio, sottotitoli): destra e sinistra scelgono, OK preme, Indietro torna al video.
+Con le fonti VidSrc e SmashyStream, che non capiscono i tasti, le frecce muovono ancora un puntatore.

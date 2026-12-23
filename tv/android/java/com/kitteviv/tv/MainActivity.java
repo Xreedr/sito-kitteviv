@@ -45,6 +45,8 @@ public class MainActivity extends Activity {
     private View pointer, full;
     private WebChromeClient.CustomViewCallback fullDone;
     private boolean ready, appKeys = true;
+    private boolean byKeys; // il player capisce i tasti: niente puntatore
+    private boolean inside, bar; // i tasti arrivano già al player; si stanno scegliendo i suoi pulsanti
     private final List<String> waiting = new ArrayList<>();
     private float x, y;
 
@@ -108,7 +110,7 @@ public class MainActivity extends Activity {
         try {
             JSONObject c = new JSONObject(command);
             switch (c.getString("do")) {
-                case "play": play(c.getString("html")); break;
+                case "play": play(c.getString("html"), c.getBoolean("keys")); break;
                 case "stop": stop(); break;
                 case "keys": appKeys = c.getBoolean("app"); if (appKeys) { leaveFull(); pointer.setVisibility(View.GONE); } break;
                 case "exit": finish(); break;
@@ -123,9 +125,10 @@ public class MainActivity extends Activity {
 
     // ── Player ──
 
-    private void play(String html) {
+    private void play(String html, boolean keys) {
         stop();
         appKeys = false;
+        byKeys = keys;
         player = web();
         player.setFocusable(true);
         player.setBackgroundColor(Color.BLACK);
@@ -167,7 +170,9 @@ public class MainActivity extends Activity {
     }
     private void stop() {
         main.removeCallbacks(ask);
+        main.removeCallbacks(video);
         appKeys = true;
+        inside = bar = false;
         pointer.setVisibility(View.GONE);
         if (player == null) return;
         leaveFull();
@@ -188,8 +193,12 @@ public class MainActivity extends Activity {
         int code = e.getKeyCode();
         String name = name(code);
         int c = e.getUnicodeChar();
-        boolean media = code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || code == KeyEvent.KEYCODE_MEDIA_PLAY || code == KeyEvent.KEYCODE_MEDIA_PAUSE;
-        if (media && player != null) return player.dispatchKeyEvent(new KeyEvent(e.getAction(), KeyEvent.KEYCODE_SPACE));
+        int media = media(code);
+        if (media != 0 && player != null) {
+            if (e.getAction() != KeyEvent.ACTION_DOWN || appKeys) return true;
+            if (bar) { video.run(); main.postDelayed(() -> press(media), 200); } else press(media);
+            return true;
+        }
         if (name == null && c < 33) return super.dispatchKeyEvent(e); // volume, spegnimento…
         if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
         if (name == null) { nativeEvent("char:" + new String(Character.toChars(c))); return true; }
@@ -197,10 +206,19 @@ public class MainActivity extends Activity {
         if (e.getRepeatCount() > 0 && (name.equals("Ok") || name.equals("Back"))) return true;
         if (!appKeys) {
             if (name.equals("Back") && full != null) { leaveFull(); return true; }
-            if (move(name, e.getRepeatCount())) return true;
+            if (byKeys ? steer(name) : move(name, e.getRepeatCount())) return true;
         }
         nativeEvent("key:" + name);
         return true;
+    }
+    /** I tasti play, avanti e indietro del telecomando, tradotti in quelli che il player capisce. */
+    private static int media(int code) {
+        switch (code) {
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: case KeyEvent.KEYCODE_MEDIA_PLAY: case KeyEvent.KEYCODE_MEDIA_PAUSE: return KeyEvent.KEYCODE_SPACE;
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: return KeyEvent.KEYCODE_DPAD_RIGHT;
+            case KeyEvent.KEYCODE_MEDIA_REWIND: return KeyEvent.KEYCODE_DPAD_LEFT;
+            default: return 0;
+        }
     }
     private static String name(int code) {
         switch (code) {
@@ -216,6 +234,60 @@ public class MainActivity extends Activity {
         }
     }
 
+    // Il player di VixSrc si comanda da tastiera. Sul video: OK pausa, destra e sinistra spostano di 5 secondi,
+    // giù o su passano ai suoi pulsanti. Sui pulsanti: destra e sinistra scelgono, OK preme, su e giù scorrono
+    // i menu, Indietro torna al video.
+    private boolean steer(String name) {
+        if (name.equals("Next") || name.equals("Back") && !bar) return false;
+        if (name.equals("Back")) { video.run(); return true; }
+        if (!bar) {
+            switch (name) {
+                case "Ok": press(KeyEvent.KEYCODE_SPACE); return true;
+                case "Left": press(KeyEvent.KEYCODE_DPAD_LEFT); return true;
+                case "Right": press(KeyEvent.KEYCODE_DPAD_RIGHT); return true;
+                case "Up": case "Down": // il pulsante al centro, la linea del tempo, poi play
+                    for (int i = 0; i < 3; i++) press(KeyEvent.KEYCODE_TAB);
+                    bar = true;
+                    break;
+                default: return true;
+            }
+        } else switch (name) {
+            case "Ok": press(KeyEvent.KEYCODE_ENTER); break;
+            case "Left": press(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON); break;
+            case "Right": press(KeyEvent.KEYCODE_TAB); break;
+            case "Up": press(KeyEvent.KEYCODE_DPAD_UP); break;
+            case "Down": press(KeyEvent.KEYCODE_DPAD_DOWN); break;
+            default: return true;
+        }
+        main.removeCallbacks(video);
+        main.postDelayed(video, 10_000);
+        return true;
+    }
+    /** Dai pulsanti al video: chiude il menu aperto e toglie la selezione. */
+    private final Runnable video = this::backToVideo;
+    private void backToVideo() {
+        main.removeCallbacks(video);
+        if (player == null || !bar) return;
+        press(KeyEvent.KEYCODE_ESCAPE);
+        inside = bar = false;
+        WebView p = player;
+        main.postDelayed(() -> { if (p == player) p.evaluateJavascript("document.body.tabIndex=-1;document.activeElement.blur();document.body.focus()", null); }, 100);
+    }
+    private void press(int code) { press(code, 0); }
+    private void press(int code, int meta) {
+        View target = full != null ? full : player;
+        if (target == null) return;
+        // Il primo Tab entra nel player: senza, i tasti resterebbero nella nostra pagina.
+        if (!inside) { inside = true; press(KeyEvent.KEYCODE_TAB); }
+        long now = SystemClock.uptimeMillis();
+        target.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0, meta));
+        target.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0, meta));
+        // Con le frecce il WebView rende selezionabile ogni riquadro cliccabile, e Tab si perderebbe fra pezzi invisibili.
+        // Un tocco lo riporta com'era: fuori dallo schermo e annullato, quindi non preme niente.
+        for (int action : new int[] { MotionEvent.ACTION_DOWN, MotionEvent.ACTION_CANCEL }) send(target, now, now, action, -9, -9);
+    }
+
+    // Le altre fonti non si comandano con i tasti: lì resta il puntatore.
     private final Runnable hide = () -> pointer.setVisibility(View.GONE);
     private boolean move(String name, int repeat) {
         float step = dp(10) + Math.min(repeat, 12) * dp(3); // tenendo premuto accelera
@@ -245,6 +317,9 @@ public class MainActivity extends Activity {
     }
     private void touch(View target, long down, long now, int action) {
         if (target != player && target != full) return; // chiuso nel frattempo
+        send(target, down, now, action, x, y);
+    }
+    private static void send(View target, long down, long now, int action, float x, float y) {
         MotionEvent e = MotionEvent.obtain(down, now, action, x, y, 0);
         e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
         target.dispatchTouchEvent(e);

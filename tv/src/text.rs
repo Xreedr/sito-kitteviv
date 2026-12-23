@@ -6,13 +6,14 @@ use std::sync::OnceLock;
 pub const LANGS: [(&str, &str); 5] =
     [("it-IT", "Italiano"), ("en-US", "English"), ("fr-FR", "Français"), ("es-ES", "Español"), ("de-DE", "Deutsch")];
 
-const OWN: [(&str, [&str; 5]); 9] = [
+const OWN: [(&str, [&str; 5]); 10] = [
     ("space", ["Spazio", "Space", "Espace", "Espacio", "Leerzeichen"]),
     ("erase", ["Cancella", "Delete", "Effacer", "Borrar", "Löschen"]),
     ("capitals", ["Maiuscole", "Capitals", "Majuscules", "Mayúsculas", "Großbuchstaben"]),
     ("done", ["Fatto", "Done", "OK", "Listo", "Fertig"]),
     ("exit_player", ["Indietro per uscire", "Press Back to exit", "Retour pour quitter", "Atrás para salir", "Zurück zum Beenden"]),
     ("pointer", ["Le frecce muovono il puntatore, OK clicca", "Arrows move the pointer, OK clicks", "Les flèches déplacent le pointeur, OK clique", "Las flechas mueven el puntero, OK hace clic", "Pfeile bewegen den Zeiger, OK klickt"]),
+    ("remote", ["OK mette in pausa, destra e sinistra spostano di 5 secondi, giù apre audio e sottotitoli", "OK pauses, left and right skip 5 seconds, down opens audio and subtitles", "OK met en pause, gauche et droite sautent 5 secondes, bas ouvre audio et sous-titres", "OK pausa, izquierda y derecha saltan 5 segundos, abajo abre audio y subtítulos", "OK pausiert, links und rechts springen 5 Sekunden, unten öffnet Audio und Untertitel"]),
     ("video_source", ["Fonte: {n}", "Source: {n}", "Source : {n}", "Fuente: {n}", "Quelle: {n}"]),
     ("sync_off", ["Non riesco a leggere i tuoi dati online. Resta tutto salvato su questa TV.", "Can’t reach your online data. Everything stays saved on this TV.", "Données en ligne inaccessibles. Tout reste enregistré sur cette TV.", "No se puede acceder a tus datos en línea. Todo queda guardado en esta TV.", "Deine Online-Daten sind nicht erreichbar. Alles bleibt auf diesem Fernseher gespeichert."]),
     ("watched", ["Visto", "Watched", "Vu", "Visto", "Gesehen"]),

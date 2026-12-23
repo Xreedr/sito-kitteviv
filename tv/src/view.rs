@@ -103,7 +103,7 @@ pub fn draw(app: &App) -> Page {
             p.button(Action::Stay, &t("stay"), false);
             p.html += "</div></div></div>";
         } else if play.hint_until > 0 {
-            p.html += &format!("<div class=hint><strong>{}</strong><span>{}</span><span>{}</span></div>", esc(&play.name), esc(&t("pointer")), esc(&t("exit_player")));
+            p.html += &format!("<div class=hint><strong>{}</strong><span>{}</span><span>{}</span></div>", esc(&play.name), esc(&t(if app.source == 0 { "remote" } else { "pointer" })), esc(&t("exit_player")));
         }
         return p;
     }

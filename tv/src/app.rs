@@ -582,7 +582,7 @@ impl App {
         let start_at = from.unwrap_or(video.resume_at);
         let url = source_url(self.source, title.tv, title.id, s, e, start_at);
         let name = if title.tv { format!("{}, {}", title.name, tv("ep_short", &[("s", &s.to_string()), ("e", &e.to_string())])) } else { title.name.clone() };
-        self.send(json!({ "do": "play", "html": player_page(id, &url, self.source == 0) }));
+        self.send(json!({ "do": "play", "html": player_page(id, &url, self.source == 0), "keys": self.source == 0 }));
         self.play = Some(Play {
             id, name, s, e, t: start_at as f64, d: video.d, start_at, armed: start_at == 0, first_event: 0, saved_at: 0, finished: false, next: None,
             episode: String::new(), runtime: 0.0, countdown: None, hint_until: now() + 7000, focus: 0, title: title.clone(),
