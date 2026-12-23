@@ -1,0 +1,22 @@
+KITTEVIV PER ANDROID TV E FIRE TV
+
+src/      l'app, in Rust: schermate, telecomando, ricerca, progressi, liste, accesso
+android/  la finestra Android che disegna quello che dice Rust e gli passa i tasti
+build.sh  crea build/kitteviv-tv.apk (da Git Bash: ./build.sh)
+Prove:    cargo test
+
+Testi, chiavi e fonti si leggono dai file del sito (../js) quando si compila:
+se cambiano lì, basta rifare l'app.
+
+Installare sulla TV
+1. Impostazioni > Info sul dispositivo: premi 7 volte su "Build" per le opzioni sviluppatore.
+2. Opzioni sviluppatore: attiva "Debug USB" / "Debug ADB" (e "Debug di rete" se c'è).
+3. Dal PC, con l'indirizzo della TV:
+   adb connect INDIRIZZO
+   adb install -r build/kitteviv-tv.apk
+
+La firma dell'app sta in ~/Android/kitteviv.jks e kitteviv.jks.pass, fuori dal progetto.
+Vanno conservati: senza, gli aggiornamenti non si installano sopra l'app vecchia.
+
+Telecomando durante il video: le frecce muovono il puntatore, OK clicca, Indietro esce,
+Canale + o Traccia successiva passano all'episodio dopo.

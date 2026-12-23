@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Gabarito:wght@400..700&display=swap" media="print" onload="this.media='all'">
+<style>
+/* 1rem = un centesimo della larghezza: lo stesso disegno su ogni TV. Colori di css/base.css. */
+:root { --notte: #0e0f1c; --fondo: #080811; --superficie: #191b2e; --chiara: #2a2d47; --cifra: #62668f; --testo: #eeedf5; --spento: #a3a6c2; --gatto: #8e7cff; --occhio: #f4c152; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 1vw; }
+body { width: 100vw; height: 100vh; overflow: hidden; color: var(--testo); font: 1.5rem/1.4 Gabarito, sans-serif; background: var(--notte); }
+body.over { background: transparent; }
+h1, h2 { font-family: 'Dela Gothic One', sans-serif; font-weight: 400; line-height: 1.15; }
+h1 { font-size: 3.2rem; margin: 3rem 5rem 1.4rem; }
+h2 { font-size: 1.75rem; margin: 0 5rem .4rem; }
+#page { min-height: 100vh; transition: transform .2s ease-out; }
+.sec { position: relative; margin-bottom: 1.6rem; }
+.track { display: inline-flex; min-width: 100%; padding: .8rem 5rem; transition: transform .2s ease-out; }
+.fermo #page, .fermo .track { transition: none; }
+.f { flex: none; margin-right: 1.4rem; border-radius: .8rem; }
+.on { box-shadow: 0 0 0 .3rem var(--notte), 0 0 0 .6rem var(--occhio); }
+.logo { height: 3.4rem; margin-right: 2.4rem; }
+.nav { position: relative; z-index: 2; margin: 0; }
+.nav .track { align-items: center; padding-top: 2rem; }
+.tab, .btn, .tile { padding: .7rem 1.6rem; color: #cfd1e2; }
+.tab.now { color: var(--testo); font-weight: 700; }
+.btn, .tile { color: var(--testo); background: var(--chiara); }
+.btn.main, .key.main { color: var(--fondo); background: var(--occhio); font-weight: 600; }
+.btn.now, .key.now { background: var(--testo); color: var(--fondo); }
+.long { min-width: 46rem; display: flex; justify-content: space-between; }
+.long u { text-decoration: none; }
+.stack { margin-bottom: 0; }
+.tile { width: 20.8rem; padding: 2.4rem 1.6rem; font-size: 1.8rem; background: var(--superficie); }
+.tiles { margin-bottom: 0; }
+.hero { position: relative; height: 34rem; margin-top: -7.4rem; background: center 20%/cover no-repeat var(--superficie); }
+.hero::before { content: ''; position: absolute; top: 0; right: 0; left: 0; height: 11rem; background: linear-gradient(var(--fondo), transparent); opacity: .85; }
+.hero.tall::before { display: none; }
+.hero > div { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(90deg, rgba(14,15,28,.95), rgba(14,15,28,.8) 45%, rgba(14,15,28,.1) 85%), linear-gradient(0deg, var(--notte), transparent 50%); }
+.hero.tall { height: 45rem; margin: 0; }
+.hero h1 { margin-bottom: 1rem; }
+.hero p { max-width: 62rem; margin: 0 5rem .8rem; max-height: 8.4rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+.hero .title { align-self: flex-start; max-width: 34rem; max-height: 11rem; margin: 0 5rem 1.4rem; }
+.meta { color: var(--spento); }
+.hero .meta { display: block; color: #cfd1e2; }
+.meta > * { margin-right: 1.4rem; }
+.meta b { color: var(--occhio); }
+.wrap .track { flex-wrap: wrap; width: 100%; }
+.wrap .f { margin-bottom: 1rem; }
+.card { width: 14rem; }
+.pic, .still { display: block; overflow: hidden; border-radius: .8rem; background: var(--superficie); }
+.pic { height: 21rem; }
+.pic img, .still img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pic img:not([src]), .still img:not([src]) { visibility: hidden; }
+.empty { display: flex; align-items: center; justify-content: center; padding: 1rem; text-align: center; color: var(--spento); }
+.card.act .pic { background: none; border: .15rem dashed var(--cifra); }
+.card small, .ep small { display: block; padding: .3rem .4rem 0; font-size: 1.25rem; color: var(--spento); }
+.gridrow { margin-bottom: 0; }
+.gridrow .f { margin-right: 1.1rem; width: 11.8rem; }
+.gridrow .pic { height: 17.7rem; }
+.ranked .card { display: flex; width: 22rem; align-items: flex-end; }
+.ranked .card .pic { width: 14rem; flex: none; }
+.ranked em { width: 8rem; text-align: right; padding-right: .6rem; font: 400 8rem/.9 'Dela Gothic One', sans-serif; letter-spacing: -.8rem; color: var(--cifra); }
+.ranked .card:nth-child(10) em { font-size: 6rem; }
+.bar { display: block; height: .5rem; margin-top: .5rem; border-radius: 1rem; background: var(--chiara); overflow: hidden; }
+.bar b { display: block; height: 100%; background: var(--gatto); }
+.ep { width: 24rem; padding-bottom: .5rem; }
+.ep .still { height: 13.5rem; }
+.ep strong { display: block; padding: .5rem .4rem 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ep.now strong { color: var(--occhio); }
+.later { opacity: .5; }
+.note { margin: 0 5rem 1.4rem; max-width: 70rem; color: var(--spento); }
+.track .note { margin: 0 2rem 0 0; align-self: center; }
+.bad { color: var(--occhio); }
+.center .track { flex-direction: column; align-items: flex-start; padding-top: 12rem; }
+.center .note { align-self: flex-start; margin-bottom: 1.4rem; }
+.wait { width: 5rem; height: 5rem; margin: 14rem auto; border: .5rem solid var(--chiara); border-top-color: var(--gatto); border-radius: 50%; animation: giro 1s linear infinite; }
+@keyframes giro { to { transform: rotate(360deg); } }
+.field { margin: 0 5rem 1.4rem; padding: .8rem 1.4rem; min-height: 5.6rem; border-radius: .8rem; background: var(--superficie); border: .2rem solid transparent; }
+.field.now { border-color: var(--cifra); }
+.field.now span::after { content: ''; display: inline-block; width: .2rem; height: 1.7rem; margin-left: .2rem; vertical-align: middle; background: var(--occhio); }
+.field small { display: block; font-size: 1.2rem; color: var(--spento); }
+.field span { font-size: 1.9rem; white-space: pre; }
+.wide { max-width: 64rem; }
+.keys { margin: 0; }
+.keys .track { padding-top: .45rem; padding-bottom: .45rem; }
+.keys + .sec:not(.keys) { margin-top: 1.6rem; }
+.key { width: 4.4rem; height: 4.4rem; margin-right: .9rem; line-height: 4.4rem; text-align: center; font-size: 1.8rem; background: var(--superficie); }
+.key.wide { width: auto; padding: 0 1.4rem; font-size: 1.4rem; max-width: none; }
+.login, .side { position: absolute; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+.login { left: 0; width: 38rem; }
+.login .logo { align-self: flex-start; height: 6rem; margin: 0 5rem; }
+.login h1 { margin-top: 1.4rem; }
+.login .field, .login .note { margin-right: 0; }
+.side { left: 38rem; }
+.credit { margin: 3rem 5rem; color: var(--spento); font-size: 1.2rem; }
+.credit img { height: 1.4rem; }
+.upnext { position: absolute; right: 4rem; bottom: 6rem; min-width: 40rem; padding: 2rem 0 1rem; border-radius: 1.4rem; background: var(--superficie); }
+.upnext h2, .upnext p { margin: 0 2.4rem .4rem; }
+.upnext .track { padding: .8rem 2.4rem; }
+.upnext .sec { margin: 0; }
+.upnext .on { box-shadow: 0 0 0 .3rem var(--superficie), 0 0 0 .6rem var(--occhio); }
+.hint, #toast { position: absolute; left: 50%; transform: translateX(-50%); padding: 1rem 2rem; border-radius: 1rem; background: rgba(8,8,17,.88); }
+.hint { top: 3rem; text-align: center; }
+.hint > * { display: block; }
+.hint span { color: var(--spento); }
+#toast { bottom: 3rem; max-width: 80rem; background: var(--testo); color: var(--fondo); }
+#toast:empty { display: none; }
+</style>
+<body>
+<div id="page"></div>
+<div id="toast" role="status"></div>
+<script>
+// Disegna quello che manda Rust (src/view.rs) e tiene in vista l'elemento scelto. Non decide niente.
+// innerWidth qui mente: su Android conta anche le righe che escono dallo schermo.
+var box = document.documentElement, page = document.getElementById('page'), note = document.getElementById('toast'), timer;
+function el(r, c) { return document.getElementById('f' + r + '_' + c); }
+function slide(item) {
+  var track = item.parentNode, end = item.offsetLeft + item.offsetWidth * 2 + 20 - box.clientWidth;
+  track.style.transform = 'translateX(' + -Math.max(0, Math.min(end, track.scrollWidth - box.clientWidth)) + 'px)';
+}
+function focusOn(r, c) {
+  var old = document.querySelector('.on'), item = el(r, c);
+  if (old) old.classList.remove('on');
+  // Le immagini si caricano solo vicino a dove si è: le TV hanno poca memoria.
+  var near = document.querySelectorAll('[data-r]');
+  for (var i = 0; i < near.length; i++) {
+    if (Math.abs(near[i].getAttribute('data-r') - r) > 3) continue;
+    var pics = near[i].querySelectorAll('img[data-src]');
+    for (var j = 0; j < pics.length; j++) { pics[j].src = pics[j].getAttribute('data-src'); pics[j].removeAttribute('data-src'); }
+  }
+  if (!item) { page.style.transform = ''; return; }
+  item.classList.add('on');
+  var sec = item.parentNode.parentNode, y = 0;
+  if (!sec.classList.contains('wrap')) slide(item);
+  if (!sec.classList.contains('top')) {
+    var top = sec.getBoundingClientRect().top - page.getBoundingClientRect().top;
+    y = Math.max(0, Math.min(top - box.clientHeight * .22, page.scrollHeight - box.clientHeight));
+  }
+  page.style.transform = 'translateY(' + -y + 'px)';
+}
+function run(c) {
+  if (c.do === 'toast') { note.textContent = c.text; clearTimeout(timer); timer = setTimeout(function () { note.textContent = ''; }, 4000); return; }
+  if (c.do === 'focus') { focusOn(c.row, c.col); return; }
+  // Stessa schermata con dati nuovi: niente animazioni, resta dov'era.
+  document.body.className = 'fermo' + (c.over ? ' over' : '');
+  page.innerHTML = c.html;
+  if (c.over) page.style.transform = '';
+  for (var r = 0; r < c.cols.length; r++) { var item = el(r, c.cols[r]); if (item && c.cols[r] && !item.parentNode.parentNode.classList.contains('wrap')) slide(item); }
+  focusOn(c.row, c.cols[c.row] || 0);
+  page.offsetWidth; // applica le posizioni prima di riaccendere le animazioni
+  document.body.classList.remove('fermo');
+}
+</script>
+</body>
+</html>
