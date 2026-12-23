@@ -211,3 +211,10 @@ test('long shows keep their marks after a sync', async () => {
   for (let i = 1; i <= 650; i++) assert.equal(S.getVideo('tv', 7, 1, i).seen, true);
 });
 
+test('an episode marked unwatched stays so after playing part of it', () => {
+  reset();
+  localStorage.setItem('ms_a_watched', '{"tv_5_s1_e1":true}');
+  S.setSeen('tv', 5, 1, 1, false);
+  S.saveVideo('tv', 5, 1, 1, 100, 2700);
+  assert.equal(S.getVideo('tv', 5, 1, 1).seen, false);
+});

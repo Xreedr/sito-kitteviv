@@ -56,7 +56,8 @@ export function saveVideo(type, id, s, e, t, d) {
   const k = videoKey(type, id, s, e);
   const seen = or((all[k] || {}).seen, read('watched', {})[k]);
   all[k] = { t: Math.round(t), d: Math.round(d), at: Date.now() };
-  if (isFinished(t, d) || seen) all[k].seen = true;
+  if (isFinished(t, d)) all[k].seen = true;
+  else if (seen != null) all[k].seen = seen; // anche false: vale più del vecchio formato
   write('progress', all);
 }
 
