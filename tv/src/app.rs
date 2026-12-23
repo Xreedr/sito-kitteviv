@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Key { Up, Down, Left, Right, Ok, Back, Erase, Next }
+pub enum Key { Up, Down, Left, Right, Ok, Back, Erase, Next, Play, Forward, Rewind }
 
 type Job = Box<dyn FnOnce(&mut App) + Send>;
 pub enum Msg { Key(Key), Char(char), Player(Value), Pause, Resume, Redraw, Done(Job) }
@@ -32,6 +32,9 @@ impl Msg {
             ("key", "Back") => Msg::Key(Key::Back),
             ("key", "Erase") => Msg::Key(Key::Erase),
             ("key", "Next") => Msg::Key(Key::Next),
+            ("key", "Play") => Msg::Key(Key::Play),
+            ("key", "Forward") => Msg::Key(Key::Forward),
+            ("key", "Rewind") => Msg::Key(Key::Rewind),
             ("char", c) => Msg::Char(c.chars().next()?),
             ("player", json) => Msg::Player(serde_json::from_str(json).ok()?),
             ("pause", _) => Msg::Pause,
@@ -45,7 +48,7 @@ impl Msg {
 pub enum Action {
     None, Back, Retry, Tab(Tab), Open(Title), Genre(usize), Lang(usize), Logout,
     Letter(char), Caps, Erase, Done, Recent(String),
-    Play { s: i64, e: i64, restart: bool }, PlayNext, Stay, Source, Season(i64), Seen(i64, i64, bool), DropContinue,
+    Play { s: i64, e: i64, restart: bool }, PlayNext, Stay, Press(&'static [&'static str]), Menu, Source, Season(i64), Seen(i64, i64, bool), DropContinue,
     PickList, ToggleList(String), NewList, AskDelete(String), DeleteNow(String),
 }
 
@@ -83,6 +86,12 @@ pub enum Kind {
 pub struct Screen { pub id: u64, pub kind: Kind, pub row: usize, pub cols: Vec<usize> }
 
 /// La riproduzione in corso. Le regole sono quelle di js/watch.js.
+/// La barra durante il video. La disegna l'app sopra quella del player, che col telecomando non si governa bene.
+/// Time: destra e sinistra spostano il video. Buttons: scelgono un pulsante. Menu e List: vanno al
+/// menu del player, sulle sue schede o già fra le voci.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Bar { Off, Time, Buttons, Menu, List }
+
 pub struct Play {
     pub id: u64,
     pub title: Title,
@@ -102,6 +111,9 @@ pub struct Play {
     pub countdown: Option<i64>,
     pub hint_until: i64,
     pub focus: usize,
+    pub bar: Bar,
+    pub bar_until: i64,
+    pub paused: bool,
 }
 
 pub struct App {
@@ -124,6 +136,9 @@ pub struct App {
     cast_seen: cast::Seen,
 }
 
+/// Ogni freccia sposta il player di 5 secondi.
+pub const BACK: &[&str] = &["left", "left"];
+pub const ON: &[&str] = &["right", "right"];
 const PLAYER: &str = include_str!("../../js/watch.js");
 pub const VIDSRC: &str = "https://vidsrc.to/embed/";
 pub const SMASHY: &str = "https://embed.smashystream.com/playere.php?tmdb=";
@@ -231,7 +246,8 @@ impl App {
     fn toast(&self, text: String) { self.send(json!({ "do": "toast", "text": text })); }
 
     fn focus(&self) -> (usize, usize) {
-        if let Some(p) = &self.play { return (0, p.focus) }
+        // Senza un pulsante scelto si indica un posto che non c'è: la pagina non evidenzia niente.
+        if let Some(p) = &self.play { return (0, if p.countdown.is_some() || p.bar == Bar::Buttons { p.focus } else { 99 }) }
         // Mentre i dati arrivano le righe cambiano: si resta sull'ultima che c'è, senza perdere il posto.
         let (s, lines) = (self.screen(), &self.page.lines);
         let row = s.row.min(lines.len().saturating_sub(1));
@@ -287,7 +303,9 @@ impl App {
         if self.look_at <= now && !self.looking && self.can_look() { self.look_for_cast(); }
         if let Some(p) = &mut self.play {
             if p.hint_until > 0 && p.hint_until < now { p.hint_until = 0; }
+            let idle = p.bar != Bar::Off && p.bar_until <= now;
             if p.countdown.is_some_and(|at| at <= now) { self.play_next(); }
+            else if idle { self.rest(); }
         }
     }
 
@@ -298,11 +316,11 @@ impl App {
             match key {
                 Key::Next => { if matches!(p.next, Some(Some(_))) { self.play_next() } }
                 Key::Back if p.countdown.is_some() => self.stay(),
-                Key::Back => self.stop(),
-                Key::Left => p.focus = 0,
-                Key::Right => p.focus = 1,
+                Key::Left if p.countdown.is_some() => p.focus = 0,
+                Key::Right if p.countdown.is_some() => p.focus = 1,
                 Key::Ok if p.countdown.is_some() => { let a = if p.focus == 0 { Action::PlayNext } else { Action::Stay }; self.act(a) }
-                _ => {}
+                _ if p.countdown.is_some() => {}
+                _ => self.remote(key),
             }
             return;
         }
@@ -319,6 +337,52 @@ impl App {
             _ => {}
         }
     }
+    fn remote(&mut self, key: Key) {
+        let Some(Play { bar, focus, .. }) = self.play else { return };
+        let on_video = matches!(bar, Bar::Off | Bar::Time);
+        match key {
+            Key::Back if on_video => self.stop(),
+            Key::Back => self.rest(),
+            Key::Play | Key::Forward | Key::Rewind => {
+                if !on_video { self.rest(); }
+                self.press(match key { Key::Play => &["ok"], Key::Forward => ON, _ => BACK });
+                self.show(Bar::Time);
+            }
+            _ if self.source != 0 => {}
+            Key::Ok if on_video => { self.press(&["ok"]); self.show(Bar::Time); }
+            Key::Left if on_video => { self.press(&["left"]); self.show(Bar::Time); }
+            Key::Right if on_video => { self.press(&["right"]); self.show(Bar::Time); }
+            Key::Up | Key::Down if on_video => { self.set_col(0); self.show(Bar::Buttons); }
+            // Scelta una voce il menu si chiude: da lì i tasti andrebbero al volume e ai minuti.
+            Key::Ok if bar == Bar::List => { self.press(&["enter"]); self.rest(); self.show(Bar::Buttons); }
+            Key::Up | Key::Down | Key::Left | Key::Right | Key::Ok if matches!(bar, Bar::Menu | Bar::List) => {
+                self.press(match key { Key::Up => &["up"], Key::Down => &["down"], Key::Left => &["left"], Key::Right => &["right"], _ => &["enter"] });
+                self.show(match key { Key::Down => Bar::List, Key::Up => bar, _ => Bar::Menu });
+            }
+            Key::Up | Key::Down => self.show(Bar::Time),
+            Key::Left => { self.set_col(focus.saturating_sub(1)); self.show(Bar::Buttons); }
+            Key::Right => {
+                let last = self.page.lines.first().map_or(0, |l| l.actions.len().saturating_sub(1));
+                self.set_col((focus + 1).min(last));
+                self.show(Bar::Buttons);
+            }
+            Key::Ok => {
+                self.show(Bar::Buttons);
+                if let Some(a) = self.page.lines.first().and_then(|l| l.actions.get(focus)).cloned() { self.act(a) }
+            }
+            _ => {}
+        }
+    }
+    fn show(&mut self, bar: Bar) {
+        if self.source != 0 { return; }
+        if let Some(p) = &mut self.play { (p.bar, p.bar_until) = (bar, now() + if bar == Bar::Time { 3000 } else { 10_000 }); }
+    }
+    /// Resta solo il video: il player chiude il suo menu e nasconde la sua barra.
+    fn rest(&mut self) {
+        if let Some(p) = &mut self.play { p.bar = Bar::Off; }
+        self.send(json!({ "do": "rest" }));
+    }
+    fn press(&self, keys: &[&str]) { self.send(json!({ "do": "press", "keys": keys })); }
     fn go_to(&mut self, row: usize) {
         let (old, col) = self.focus();
         let grid = |r: usize| self.page.lines.get(r).is_some_and(|l| l.grid);
@@ -403,6 +467,8 @@ impl App {
             Action::Play { s, e, restart } => { if let Some(x) = self.title() { self.start_play(x, s, e, restart.then_some(0)); } }
             Action::PlayNext => self.play_next(),
             Action::Stay => self.stay(),
+            Action::Press(keys) => self.press(keys),
+            Action::Menu => { self.send(json!({ "do": "menu" })); self.show(Bar::Menu); }
             Action::PickList => { if let Some(x) = self.title() { self.push(Kind::Pick(saved_item(&x))); } }
             Action::ToggleList(id) => {
                 let Kind::Pick(item) = &self.screen().kind else { return };
@@ -618,7 +684,7 @@ impl App {
         self.send(json!({ "do": "play", "html": player_page(id, &url, self.source == 0), "keys": self.source == 0 }));
         self.play = Some(Play {
             id, name, s, e, t: start_at as f64, d: video.d, start_at, armed: start_at == 0, first_event: 0, saved_at: 0, finished: false, next: None,
-            episode: String::new(), runtime: 0.0, countdown: None, hint_until: now() + 7000, focus: 0, title: title.clone(),
+            episode: String::new(), runtime: 0.0, countdown: None, hint_until: now() + 7000, focus: 0, bar: Bar::Off, bar_until: 0, paused: false, title: title.clone(),
         });
         self.run(move || {
             let info = tmdb::details(title.tv, title.id)?;
@@ -668,6 +734,7 @@ impl App {
     }
     fn on_player(&mut self, event: &str, time: Option<f64>, duration: f64) {
         let Some(p) = &mut self.play else { return };
+        match event { "pause" | "ended" => p.paused = true, "play" => p.paused = false, _ => {} }
         // Alcuni eventi arrivano senza minuto: per la pausa e la fine basta l'ultimo conosciuto.
         if time.is_none() && !(event == "ended" || event == "pause" && p.armed) { return; }
         let time = time.unwrap_or(p.t);
@@ -680,7 +747,7 @@ impl App {
             self.sync_soon(300);
             if let Some(p) = &mut self.play {
                 if matches!(p.next, Some(Some(_))) && p.countdown.is_none() {
-                    (p.countdown, p.focus) = (Some(now() + 8000), 0);
+                    (p.countdown, p.focus, p.bar) = (Some(now() + 8000), 0, Bar::Off);
                     self.send(json!({ "do": "keys", "app": true }));
                 }
             }
@@ -820,7 +887,7 @@ mod tests {
     }
     fn playing(a: &mut App, next: Option<Option<Next>>, resume: i64) {
         let title = Title { tv: true, id: 7, name: "Show".into(), ..Default::default() };
-        a.play = Some(Play { id: 1, title, name: "Show".into(), s: 1, e: 2, t: resume as f64, d: 0.0, start_at: resume, armed: resume == 0, first_event: 0, saved_at: 0, finished: false, next, episode: "Two".into(), runtime: 0.0, countdown: None, hint_until: 0, focus: 0 });
+        a.play = Some(Play { id: 1, title, name: "Show".into(), s: 1, e: 2, t: resume as f64, d: 0.0, start_at: resume, armed: resume == 0, first_event: 0, saved_at: 0, finished: false, next, episode: "Two".into(), runtime: 0.0, countdown: None, hint_until: 0, focus: 0, bar: Bar::Off, bar_until: 0, paused: false });
     }
     fn next() -> Option<Option<Next>> { Some(Some(Next { s: 1, e: 3, name: "Three".into() })) }
 
@@ -874,6 +941,34 @@ mod tests {
         assert_eq!(a.store.video(true, 7, 1, 2).t, 300.0);
         assert!(a.play.as_ref().is_some_and(|p| p.title.id == 9 && p.start_at == 597 && !p.armed));
         assert!(screen.try_iter().any(|c| c.contains("movie/9?") && c.contains("startAt=597")));
+    }
+    #[test]
+    fn the_remote_drives_the_player_through_our_bar() {
+        let (mut a, screen, _r) = app("bar");
+        playing(&mut a, next(), 0);
+        a.on_player("time", Some(300.0), 2700.0);
+        let bar = |a: &App| a.play.as_ref().unwrap().bar;
+        let go = |a: &mut App, k: Key| { a.key(k); a.render(); screen.try_iter().filter(|c| !c.contains("\"page\"") && !c.contains("\"focus\"")).collect::<String>() };
+        assert!(go(&mut a, Key::Right).contains("[\"right\"]") && bar(&a) == Bar::Time);
+        assert_eq!(go(&mut a, Key::Down), "");
+        go(&mut a, Key::Right); go(&mut a, Key::Right);
+        assert!(go(&mut a, Key::Ok).contains("[\"right\",\"right\"]") && bar(&a) == Bar::Buttons); // +10
+        go(&mut a, Key::Right);
+        assert!(go(&mut a, Key::Ok).contains("menu") && bar(&a) == Bar::Menu);
+        assert!(go(&mut a, Key::Down).contains("[\"down\"]"));
+        let chosen = go(&mut a, Key::Ok);
+        assert!(chosen.contains("[\"enter\"]") && chosen.contains("rest") && bar(&a) == Bar::Buttons);
+        assert!(go(&mut a, Key::Back).contains("rest") && bar(&a) == Bar::Off && a.page.html.is_empty());
+        // In pausa resta in vista, poi se ne va da sola.
+        a.on_player("pause", Some(300.0), 2700.0); a.render();
+        assert!(a.page.html.contains("controls"));
+        a.on_player("play", None, 0.0);
+        a.key(Key::Down);
+        a.play.as_mut().unwrap().bar_until = 1;
+        a.tick(); a.render();
+        assert!(bar(&a) == Bar::Off && a.page.html.is_empty());
+        a.key(Key::Back);
+        assert!(a.play.is_none());
     }
     #[test]
     fn unknown_next_episode_keeps_the_title() {

@@ -1,6 +1,6 @@
 //! Dalle schermate all'HTML. Ogni elemento che si può scegliere porta con sé la sua azione:
 //! il telecomando si muove tra righe e colonne di azioni, la pagina disegna soltanto.
-use crate::app::{Action, App, Browse, Detail, Kind, Load, Shelf, Tab};
+use crate::app::{Action, App, Bar, BACK, ON, Browse, Detail, Kind, Load, Shelf, Tab};
 use crate::store::{id_of, number, Video};
 use crate::text::{lang, t, tn, tv, LANGS};
 use crate::tmdb::{image, is_out, list, str_of, Title};
@@ -102,7 +102,20 @@ pub fn draw(app: &App) -> Page {
             p.button(Action::PlayNext, &t("play_now"), true);
             p.button(Action::Stay, &t("stay"), false);
             p.html += "</div></div></div>";
-        } else if play.hint_until > 0 {
+            return p;
+        }
+        if app.source == 0 && (play.bar != Bar::Off || play.paused) {
+            p.html += &format!("<div class=controls><i class=bar><b style=\"width:{:.2}%\"></b></i><div class=\"sec top\" data-r=0><div class=track>", if play.d > 0.0 { play.t / play.d * 100.0 } else { 0.0 });
+            p.lines.push(Line::default());
+            p.button(Action::Press(&["ok"]), &t(if play.paused { "bar_play" } else { "bar_pause" }), false);
+            p.button(Action::Press(BACK), "−10 s", false);
+            p.button(Action::Press(ON), "+10 s", false);
+            p.html += &format!("<span class=time>{} / {}</span>", clock(play.t), clock(play.d));
+            p.item(Action::Menu, if matches!(play.bar, Bar::Menu | Bar::List) { "btn now" } else { "btn" }, &esc(&t("bar_menu")));
+            if matches!(play.next, Some(Some(_))) { p.button(Action::PlayNext, &t("next_episode"), false); }
+            p.html += "</div></div></div>";
+        }
+        if play.hint_until > 0 {
             p.html += &format!("<div class=hint><strong>{}</strong><span>{}</span><span>{}</span></div>", esc(&play.name), esc(&t(if app.source == 0 { "remote" } else { "pointer" })), esc(&t("exit_player")));
         }
         return p;
