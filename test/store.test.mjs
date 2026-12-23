@@ -138,3 +138,69 @@ test('lists: newest wins, legacy cloud list is kept',async()=>{
   assert.equal(S.getLists()[0].items.length,1);
 });
 
+const cloudLists = () => JSON.parse(C.db.playlistsa.items);
+
+test('a list made on the phone survives a change on a computer that has not seen it', async () => {
+  reset();
+  const old = S.createList('Old');
+  await S.syncLists();
+  const computer = localStorage.swap();
+  await S.syncLists();
+  await new Promise(r => setTimeout(r, 3));
+  S.createList('Saturday');
+  await S.syncLists();
+  localStorage.swap(computer);
+  S.toggleInList(old.id, { id: 1, type: 'movie' });
+  assert.equal(await S.syncLists(), false); // la modifica è già partita da sola
+  assert.deepEqual(cloudLists().map(x => [x.name, x.items.length]), [['Saturday', 0], ['Old', 1]]);
+  assert.deepEqual(S.getLists(), cloudLists());
+});
+
+test('a new device keeps the cloud lists when one is created before they arrive', async () => {
+  reset();
+  C.db.playlistsa = { items: '[{"id":"x","name":"Old","items":[]}]', at: 5 };
+  S.createList('New');
+  await S.syncLists();
+  assert.deepEqual(cloudLists().map(x => x.name), ['New', 'Old']);
+});
+
+test('list changes made offline are sent later', async () => {
+  reset();
+  C.db.playlistsa = { items: '[{"id":"x","name":"Old","items":[]}]', at: 5 };
+  await S.syncLists();
+  C.setFail(true);
+  S.toggleInList('x', { id: 1, type: 'movie' });
+  await S.syncLists();
+  assert.equal(S.getLists()[0].items.length, 1);
+  assert.equal(cloudLists()[0].items.length, 0);
+  C.setFail(false);
+  await S.syncLists();
+  assert.equal(cloudLists()[0].items.length, 1);
+});
+
+test('undo puts a title or a list back in its place', async () => {
+  reset();
+  const items = [1, 2, 3].map(id => ({ id, type: 'movie' }));
+  C.db.playlistsa = { items: JSON.stringify([{ id: 'x', name: 'X', items }, { id: 'y', name: 'Y', items: [] }, { id: 'z', name: 'Z', items: [] }]), at: 5 };
+  await S.syncLists();
+  const before = S.getLists();
+  const undoTitle = S.removeFromList('x', items[1]);
+  assert.equal(S.getLists()[0].items.length, 2);
+  undoTitle();
+  const undoList = S.deleteList('y');
+  assert.equal(S.getLists().length, 2);
+  undoList();
+  await S.syncLists();
+  assert.deepEqual(S.getLists(), before);
+  assert.deepEqual(cloudLists(), before);
+});
+
+test('lists the previous version could not send are sent now', async () => {
+  reset();
+  C.db.playlistsa = { items: '[]', at: 5 };
+  localStorage.setItem('ms_a_playlists', '[{"id":"x","name":"Unsent","items":[]}]');
+  localStorage.setItem('ms_a_playlists_at', '9');
+  await S.syncLists();
+  assert.equal(cloudLists()[0].name, 'Unsent');
+});
+

@@ -7,7 +7,7 @@ import {
 } from './tmdb.js';
 import {
   getHistory, findInHistory, putInHistory, dropFromHistory, playTarget, getVideo, setSeen, watchUrl, sync, syncSoon,
-  getLists, saveLists, syncLists, createList, toggleInList, inList, getSearches, addSearch, dropSearch,
+  getLists, syncLists, createList, deleteList, toggleInList, removeFromList, inList, getSearches, addSearch, dropSearch,
 } from './store.js';
 import { searchTitles, searchWithYear, correct, searchPerson } from './search.js';
 import {
@@ -488,7 +488,6 @@ function listsPage() {
   }, input, h('button.btn.btn-main', {}, icon('plus'), t('create_list')));
 
   const undoable = (text, change) => {
-    const before = getLists();
     // La pagina si ridisegna, ma resta dov'era: anche ogni riga tiene il suo scorrimento.
     const redraw = () => {
       const tracks = () => [...view.querySelectorAll('.track')];
@@ -497,9 +496,9 @@ function listsPage() {
       tracks().forEach((x, i) => { x.scrollLeft = at[i] || 0; });
       scrollTo({ top: y, behavior: 'instant' });
     };
-    change();
+    const undo = change();
     redraw();
-    toast(text, () => { saveLists(before); redraw(); });
+    toast(text, () => { undo(); redraw(); });
   };
 
   const lists = getLists();
@@ -508,11 +507,11 @@ function listsPage() {
     ...lists.map(list => h('section.row', {},
       h('.row-head', {}, h('h2', {}, list.name),
         iconButton(`${t('delete_list')}: ${list.name}`, 'trash', () => undoable(t('list_deleted', { name: list.name }),
-          () => saveLists(getLists().filter(x => x.id !== list.id))))),
+          () => deleteList(list.id)))),
       list.items.length ? rail(list.items.map(item => savedCard(item, {
         href: titleHref(itemTitle(item)),
         removeLabel: t('remove_from', { title: item.title, name: list.name }),
-        onRemove: () => undoable(t('removed_from', { name: list.name }), () => toggleInList(list.id, item)),
+        onRemove: () => undoable(t('removed_from', { name: list.name }), () => removeFromList(list.id, item)),
       }))) : message(t('empty_list'), null, 'lista-vuota'))));
 }
 

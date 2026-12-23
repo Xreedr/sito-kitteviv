@@ -5,7 +5,7 @@
 // removed   { tv_1396: quando }                     titoli tolti da "Continua a guardare"
 // watched   { tv_1396_s1_e3: true }                 vecchio formato, solo lettura
 import { currentUser } from './session.js';
-import { load, save } from './cloud.js';
+import { load, save, update } from './cloud.js';
 
 const MAX_HISTORY = 40;
 const MAX_PROGRESS = 600;
@@ -179,50 +179,90 @@ export function syncSoon(delay = 1200) {
 
 // ── Liste ──
 
-export const getLists = () => read('playlists', []);
+// Al cloud si mandano le singole modifiche, mai tutte le liste: così non si cancellano quelle fatte altrove.
+// Restano in "playlists_todo" finché non sono arrivate, anche senza rete. Una modifica è:
+//   { list, at }           aggiunge la lista in posizione at
+//   { id }                 elimina la lista
+//   { id, item, put, at }  mette il titolo nella lista (put) o lo toglie
 
-export function saveLists(lists) {
-  const at = Date.now();
-  write('playlists', lists);
-  write('playlists_at', at);
-  save('playlists', currentUser(), { items: JSON.stringify(lists), at })
-    .catch(error => console.warn('Liste salvate solo su questo dispositivo:', error));
+export const getLists = () => read('playlists', []);
+const insert = (all, at, x) => [...all.slice(0, at || 0), x, ...all.slice(at || 0)];
+
+function applyChange(lists, { id, list, item, put, at }) {
+  if (list) return lists.some(x => x.id === list.id) ? lists : insert(lists, at, list);
+  if (!item) return lists.filter(x => x.id !== id);
+  return lists.map(x => {
+    if (x.id !== id) return x;
+    const rest = x.items.filter(y => !sameTitle(item.type, item.id)(y));
+    return { ...x, items: put ? insert(rest, at, item) : rest };
+  });
 }
 
-export async function syncLists() {
+function changeLists(change) {
+  const one = { ...change, key: `${Date.now()}_${Math.random()}` };
+  write('playlists_todo', [...read('playlists_todo', []), one]);
+  write('playlists', applyChange(getLists(), one));
+  syncLists();
+}
+
+// Una alla volta, in ordine. Dice se nel browser è cambiato qualcosa.
+let lastSync = Promise.resolve();
+export const syncLists = () => (lastSync = lastSync.then(sendChanges));
+
+async function sendChanges() {
   try {
-    const doc = await load('playlists', currentUser());
-    const localAt = read('playlists_at', 0);
-    if (doc && (doc.at || 0) >= localAt) {
-      const changed = doc.items !== JSON.stringify(getLists());
-      write('playlists', parse(doc.items, []));
-      write('playlists_at', doc.at || 0);
-      return changed;
-    }
-    if (localAt) saveLists(getLists());
+    const user = currentUser(), sent = read('playlists_todo', []);
+    const oldAt = read('playlists_at', 0); // la versione precedente del sito segnava qui le liste non ancora inviate
+    let lists;
+    const combine = doc => {
+      const mine = !doc || oldAt > (doc.at || 0);
+      lists = sent.reduce(applyChange, mine ? getLists() : parse(doc.items, []));
+      return { items: JSON.stringify(lists), at: Date.now() };
+    };
+    const doc = await load('playlists', user);
+    if (sent.length || oldAt > ((doc || {}).at || 0)) await update('playlists', user, combine);
+    else combine(doc);
+    if (currentUser() !== user) return false;
+
+    const left = read('playlists_todo', []).filter(x => !sent.some(y => y.key === x.key));
+    const now = left.reduce(applyChange, lists);
+    const changed = JSON.stringify(now) !== JSON.stringify(getLists());
+    write('playlists', now);
+    write('playlists_todo', left);
+    write('playlists_at', 0);
+    return changed;
   } catch (error) {
-    console.warn('Liste non sincronizzate:', error);
+    console.warn('Liste non sincronizzate, le modifiche restano su questo dispositivo:', error);
+    return false;
   }
-  return false;
 }
 
 export const inList = (list, type, id) => list.items.some(sameTitle(type, id));
 
 export function createList(name) {
   const list = { id: 'pl_' + Date.now(), name: name.trim(), items: [], createdAt: Date.now() };
-  saveLists([list, ...getLists()]);
+  changeLists({ list });
   return list;
 }
 
-export function toggleInList(listId, item) {
-  const lists = getLists();
-  const list = lists.find(x => x.id === listId);
+// Queste due restituiscono come annullare.
+export function deleteList(id) {
+  const lists = getLists(), at = lists.findIndex(x => x.id === id);
+  changeLists({ id });
+  return () => changeLists({ list: lists[at], at });
+}
+export function removeFromList(id, { type, id: titleId }) {
+  const { items } = getLists().find(x => x.id === id), at = items.findIndex(sameTitle(type, titleId));
+  changeLists({ id, item: { type, id: titleId } });
+  return () => changeLists({ id, item: items[at], put: true, at });
+}
+
+export function toggleInList(id, item) {
+  const list = getLists().find(x => x.id === id);
   if (!list) return false;
   const present = inList(list, item.type, item.id);
-  list.items = present
-    ? list.items.filter(x => !sameTitle(item.type, item.id)(x))
-    : [{ ...item, addedAt: Date.now() }, ...list.items];
-  saveLists(lists);
+  if (present) removeFromList(id, item);
+  else changeLists({ id, item: { ...item, addedAt: Date.now() }, put: true });
   return !present;
 }
 
