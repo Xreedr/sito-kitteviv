@@ -11,6 +11,9 @@ body { background: var(--notte-fondo); }
 .loading { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: var(--s4); background: var(--notte); color: var(--testo-spento); pointer-events: none; }
 .loading .tail { width: min(240px, 50vw); animation: avanti 1.8s ease-in-out infinite alternate; }
 
+/* Il video è passato alla TV */
+.on-tv { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s4); padding: var(--s4); background: var(--notte); text-align: center; }
+
 /* Il prossimo episodio, alla fine di quello in corso */
 .up-next { position: absolute; right: 24px; bottom: 24px; z-index: 2; width: min(360px, calc(100% - 32px)); padding: var(--s4); display: grid; gap: var(--s4); background: var(--superficie); border-radius: var(--r-l); box-shadow: var(--ombra-2); }
 .tv .up-next { width: 27rem; }

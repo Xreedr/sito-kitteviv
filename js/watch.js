@@ -7,6 +7,7 @@ import {
 } from './store.js';
 import { h, icon, brand, tail, setTail, clock, timeLeft, button, message, episodeRow, posterCard, rail, removeIn } from './ui.js';
 import { isTV, keyName } from './remote.js';
+import { castButton, listenForCast } from './cast.js';
 
 requireSession();
 
@@ -168,6 +169,17 @@ if (isTV()) {
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) screen.focus(); });
 }
 
+// ── Guarda sulla TV ──
+
+// Partito sulla TV: qui il video si ferma, e il suo minuto non deve più coprire quello della TV.
+function movedToTV() {
+  stopCountdown();
+  play.armed = false;
+  oldWindow = frame && frame.contentWindow;
+  screen.replaceChildren(h('.on-tv', {}, h('p', {}, t('on_tv')),
+    button(t('resume_here'), { look: 'main', iconName: 'play', onclick: () => { sync().then(openEpisode); } })));
+}
+
 // ── Riga dei progressi ──
 
 let line = null;
@@ -202,6 +214,7 @@ function drawInfo() {
     type === 'tv' && h('p.info-ep', {}, t('ep_long', { s, e }) + epName),
     h('.actions', {},
       next && button(t('next_episode'), { look: 'main', iconName: 'next', href: watchUrl(type, id, next.s, next.e), onclick: ev => inPlace(ev, next.s, next.e) }),
+      castButton(() => { store(); return { type, id, s, e }; }, taken => { if (taken) movedToTV(); drawInfo(); }),
       button(t('restart'), { iconName: 'restart', onclick: () => { store(); remember(); startPlayer(0); } }),
       button(t(video.seen ? 'mark_unseen' : 'mark_seen'), { iconName: video.seen ? 'close' : 'check', onclick: () => { setSeen(type, id, s, e, !video.seen); drawInfo(); drawEpisodes(); } }),
       button(t('details'), { iconName: 'down', href: `home.html#titolo/${type}/${id}` })),
@@ -325,3 +338,4 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 // Si aspetta un attimo il cloud: il punto più recente può venire da un altro dispositivo.
 Promise.race([sync(), new Promise(done => setTimeout(done, 1500))]).then(openEpisode, openEpisode);
+listenForCast();

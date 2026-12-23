@@ -68,12 +68,14 @@ export async function load(collection, id) {
 }
 
 // Legge e riscrive in un colpo solo: se intanto un altro dispositivo ha salvato, si riparte dai suoi dati.
+// Se change restituisce null non si scrive niente.
 export async function update(collection, id, change) {
   const { store, db } = await connectAsUser();
   const ref = store.doc(db, collection, id);
   await store.runTransaction(db, async transaction => {
     const snap = await transaction.get(ref);
-    transaction.set(ref, change(snap.exists() ? snap.data() : null));
+    const data = change(snap.exists() ? snap.data() : null);
+    if (data) transaction.set(ref, data);
   });
 }
 

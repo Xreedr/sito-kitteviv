@@ -45,6 +45,7 @@ const LINES = {
   home: 'M4 11l8-7 8 7v9h-6v-6h-4v6H4z', film: 'M4 5h16v14H4zM8 5v14M16 5v14M4 12h16', tv: 'M3 7h18v12H3zM8 3l4 4 4-4',
   grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', list: 'M4 6h16M4 12h16M4 18h10',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c.8-4 4-6 8-6s7.2 2 8 6',
+  cast: 'M3 8.5V5h18v14h-6.5M3 12.5a6.5 6.5 0 0 1 6.5 6.5M3 16a3 3 0 0 1 3 3',
   restart: 'M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
 };
 export const icon = name => (FILLED[name]
@@ -128,7 +129,7 @@ export function toast(text, onUndo) {
     onUndo && h('button', { type: 'button', onclick: () => { el.remove(); onUndo(); } }, t('undo')));
   const area = liveArea(topLayer());
   setTimeout(() => area.append(el), 30);
-  toastTimer = setTimeout(() => el.remove(), onUndo ? 7000 : 3000);
+  toastTimer = setTimeout(() => el.remove(), onUndo ? 7000 : Math.max(3000, text.length * 70));
 }
 
 // art: 'lista-vuota', 'nessun-risultato' o 'errore' (in img/), facoltativa.

@@ -15,6 +15,7 @@ import {
   picture, cover, posterCard, rail, EMPTY_BACKDROP, focusOn, removeIn,
 } from './ui.js';
 import { isTV, setTV } from './remote.js';
+import { castButton, listenForCast } from './cast.js';
 
 requireSession();
 
@@ -697,6 +698,7 @@ async function openTitle(type, id) {
     top.replaceChildren(...[
       h('.actions', {},
         button(label, { look: 'main', iconName: 'play', href: watchUrl(type, id, v.s, v.e) }),
+        castButton(() => { const now = playTarget(type, id); return { type, id, s: now.s, e: now.e }; }, drawTop),
         button(t('add_to_list'), { iconName: 'plus', onclick: e => openPicker(e.currentTarget, title) }),
         trailer && button(t('trailer'), { iconName: 'film', onclick: () => playTrailer(media, trailer) }),
         button(t(tv ? 'similar_shows' : 'similar_movies'), { iconName: 'grid', 'aria-haspopup': 'dialog', onclick: () => openSimilar(title) })),
@@ -904,6 +906,7 @@ document.documentElement.lang = getLang().slice(0, 2);
 buildBars();
 route();
 refreshFromCloud();
+listenForCast();
 addEventListener('hashchange', route);
 // Tornando dal player con "Indietro" la pagina può essere quella di prima: i progressi vanno riletti.
 addEventListener('pageshow', e => { if (e.persisted) { refreshTop(); refreshFromCloud(); } });

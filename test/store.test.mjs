@@ -20,7 +20,7 @@ sessionStorage.setItem('ms_user', 'a');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kitteviv-'));
 process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
-for (const f of ['store.js', 'session.js']) fs.copyFileSync(new URL(`../js/${f}`, import.meta.url), path.join(dir, f));
+for (const f of ['store.js', 'session.js', 'cast.js']) fs.copyFileSync(new URL(`../js/${f}`, import.meta.url), path.join(dir, f));
 fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
 fs.writeFileSync(path.join(dir, 'cloud.js'), `
 export const db = {};
@@ -29,9 +29,13 @@ export const setFail = v => { fail = v; };
 const check = () => { if (fail) throw new Error('senza rete'); };
 export async function load(c, i) { check(); return db[c + i] || null; }
 export async function save(c, i, d) { check(); db[c + i] = d; }
-export async function update(c, i, change) { check(); db[c + i] = change(db[c + i] || null); }`);
+export async function update(c, i, change) { check(); const d = change(db[c + i] || null); if (d) db[c + i] = d; }`);
+for (const [f, names] of [['i18n.js', ['t']], ['ui.js', ['button', 'busy', 'toast']], ['remote.js', ['isTV']]]) {
+  fs.writeFileSync(path.join(dir, f), names.map(n => `export const ${n} = () => {};`).join(''));
+}
 const S = await import(pathToFileURL(path.join(dir, 'store.js')));
 const C = await import(pathToFileURL(path.join(dir, 'cloud.js')));
+const K = await import(pathToFileURL(path.join(dir, 'cast.js')));
 console.warn = () => {}; // le prove senza rete avvisano apposta
 const reset = () => { localStorage.clear(); for (const k in C.db) delete C.db[k]; C.setFail(false); };
 
@@ -217,4 +221,37 @@ test('an episode marked unwatched stays so after playing part of it', () => {
   S.setSeen('tv', 5, 1, 1, false);
   S.saveVideo('tv', 5, 1, 1, 100, 2700);
   assert.equal(S.getVideo('tv', 5, 1, 1).seen, false);
+});
+
+test('the TV takes only new requests',()=>{
+  const now=1e12, cast={at:now-1000};
+  assert.equal(K.isForTV(null,0,0,now),false);
+  assert.equal(K.isForTV({...cast,done:true},0,0,now),false);
+  assert.equal(K.isForTV(cast,0,0,now),true);                          // TV appena aperta
+  assert.equal(K.isForTV({at:now-3600e3},0,0,now),false);              // richiesta di un'ora fa
+  assert.equal(K.isForTV({at:now-3600e3},5,now-5000,now),true);        // orologio sbagliato, ma richiesta nuova
+  assert.equal(K.isForTV(cast,cast.at,now-5000,now),false);            // già vista
+  assert.equal(K.isForTV({at:now-3600e3},5,now-8*3600e3,now),false);   // TV rimasta spenta
+});
+
+test('one TV takes the request, the lists survive',async()=>{
+  reset();
+  S.createList('Mia'); await S.syncLists();
+  S.saveVideo('tv',7,1,2,600,2700);
+  const sent=K.sendToTV({type:'tv',id:'7',s:1,e:2});
+  while(!(C.db.playlistsa||{}).cast) await new Promise(r=>setTimeout(r,5));
+  const cast=JSON.parse(C.db.playlistsa.cast);
+  assert.deepEqual([cast.id,cast.s,cast.e,cast.t],[7,1,2,597]);
+  S.createList('Altra'); await S.syncLists(); // una modifica alle liste non cancella la richiesta
+  assert.deepEqual([await K.takeCast(cast),await K.takeCast(cast)],[true,false]);
+  assert.equal(await sent,true);
+  assert.equal(JSON.parse(C.db.playlistsa.items).length,2);
+});
+
+test('a request alone does not hide lists still on the device',async()=>{
+  reset();
+  localStorage.setItem('ms_a_playlists',JSON.stringify([{id:'x',name:'Mia',items:[]}]));
+  C.db.playlistsa={at:0,cast:'{}'};
+  await S.syncLists();
+  assert.equal(S.getLists().length,1);
 });

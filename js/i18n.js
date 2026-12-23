@@ -128,6 +128,15 @@ const TEXT = {
   removed_from: ['Tolto da “{name}”', 'Removed from “{name}”', 'Retiré de « {name} »', 'Quitado de «{name}»', 'Aus „{name}“ entfernt'],
   remove_from: ['Togli {title} da “{name}”', 'Remove {title} from “{name}”', 'Retirer {title} de « {name} »', 'Quitar {title} de «{name}»', '{title} aus „{name}“ entfernen'],
 
+  // Guarda sulla TV
+  watch_on_tv: ['Guarda sulla TV', 'Watch on TV', 'Regarder sur la TV', 'Ver en la TV', 'Auf dem TV ansehen'],
+  cast_looking: ['Cerco la TV', 'Looking for the TV', 'Recherche de la TV', 'Buscando la TV', 'Suche den TV'],
+  cast_started: ['Parte sulla TV', 'Starting on the TV', 'Lancement sur la TV', 'Empieza en la TV', 'Startet auf dem TV'],
+  cast_none: ['Nessuna TV ha risposto. Apri Kitteviv sulla TV con lo stesso utente entro 2 minuti: il video parte da solo.', 'No TV answered. Open Kitteviv on the TV with the same user within 2 minutes and the video starts by itself.', 'Aucune TV n’a répondu. Ouvrez Kitteviv sur la TV avec le même utilisateur dans les 2 minutes : la vidéo démarre toute seule.', 'Ninguna TV ha respondido. Abre Kitteviv en la TV con el mismo usuario antes de 2 minutos: el vídeo empieza solo.', 'Kein TV hat geantwortet. Öffne Kitteviv innerhalb von 2 Minuten mit demselben Benutzer auf dem TV: Das Video startet von selbst.'],
+  cast_error: ['Non riesco a contattare la TV. Controlla la connessione e riprova.', 'Can’t reach the TV. Check your connection and try again.', 'Impossible de joindre la TV. Vérifiez la connexion et réessayez.', 'No se puede contactar con la TV. Comprueba la conexión e inténtalo de nuevo.', 'Der TV ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.'],
+  on_tv: ['Stai guardando sulla TV', 'Playing on the TV', 'Lecture sur la TV', 'Viendo en la TV', 'Läuft auf dem TV'],
+  resume_here: ['Riprendi qui', 'Resume here', 'Reprendre ici', 'Seguir aquí', 'Hier fortsetzen'],
+
   // Player
   player_loading: ['Il player si sta caricando', 'Loading the player', 'Chargement du lecteur', 'Cargando el reproductor', 'Player wird geladen'],
   source: ['Fonte video', 'Video source', 'Source vidéo', 'Fuente de vídeo', 'Videoquelle'],

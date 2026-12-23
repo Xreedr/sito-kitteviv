@@ -216,9 +216,9 @@ async function sendChanges() {
     const oldAt = read('playlists_at', 0); // la versione precedente del sito segnava qui le liste non ancora inviate
     let lists;
     const combine = doc => {
-      const mine = !doc || oldAt > (doc.at || 0);
+      const mine = !doc || !doc.items || oldAt > (doc.at || 0); // senza items c'è solo la richiesta per la TV
       lists = sent.reduce(applyChange, mine ? getLists() : parse(doc.items, []));
-      return { items: JSON.stringify(lists), at: Date.now() };
+      return { ...doc, items: JSON.stringify(lists), at: Date.now() };
     };
     const doc = await load('playlists', user);
     if (sent.length || oldAt > ((doc || {}).at || 0)) await update('playlists', user, combine);
