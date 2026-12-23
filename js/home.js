@@ -25,7 +25,10 @@ const sheet = document.getElementById('sheet');
 
 const titleHref = x => `#titolo/${x.type}/${x.id}`;
 const isTitle = hash => hash.startsWith('titolo/');
-const here = () => decodeURIComponent(location.hash.slice(1));
+const here = () => {
+  const hash = location.hash.slice(1);
+  try { return decodeURIComponent(hash); } catch { return hash; } // un % fuori posto, da un link copiato male
+};
 
 // ── Barre di navigazione ──
 
