@@ -42,11 +42,15 @@ public class MainActivity extends Activity {
 
     private FrameLayout root;
     private WebView ui, player;
-    private View pointer, full;
+    private View pointer, ring, full;
     private WebChromeClient.CustomViewCallback fullDone;
     private boolean ready, appKeys = true;
     private boolean byKeys; // il player capisce i tasti: niente puntatore
     private boolean inside, bar; // i tasti arrivano già al player; si stanno scegliendo i suoi pulsanti
+    private boolean wide; // il player ha la barra larga, con i pulsanti dei 10 secondi
+    private long entered; // quando il player è pronto a ricevere i tasti
+    private int at; // pulsante scelto, contando da play
+    private static final int FORWARD = 2;
     private final List<String> waiting = new ArrayList<>();
     private float x, y;
 
@@ -77,6 +81,14 @@ public class MainActivity extends Activity {
         pointer.setBackground(dot);
         pointer.setVisibility(View.GONE);
         root.addView(pointer, new FrameLayout.LayoutParams(dp(18), dp(18)));
+        ring = new View(this);
+        GradientDrawable box = new GradientDrawable();
+        box.setStroke(dp(1.5f), Color.rgb(77, 144, 254)); // come quello degli altri pulsanti del player
+        ring.setBackground(box);
+        ring.setVisibility(View.GONE);
+        FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(dp(44), dp(44), android.view.Gravity.BOTTOM | android.view.Gravity.LEFT);
+        place.leftMargin = dp(100);
+        root.addView(ring, place);
         ui.loadUrl("file:///android_asset/ui.html");
 
         nativeStart(getFilesDir().getAbsolutePath(), Locale.getDefault().toLanguageTag());
@@ -92,7 +104,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+    private int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     private static FrameLayout.LayoutParams fill() { return new FrameLayout.LayoutParams(-1, -1); }
 
     private WebView web() {
@@ -173,6 +185,7 @@ public class MainActivity extends Activity {
         main.removeCallbacks(video);
         appKeys = true;
         inside = bar = false;
+        ring.setVisibility(View.GONE);
         pointer.setVisibility(View.GONE);
         if (player == null) return;
         leaveFull();
@@ -248,21 +261,30 @@ public class MainActivity extends Activity {
                 case "Up": case "Down": // il pulsante al centro, la linea del tempo, poi play
                     for (int i = 0; i < 3; i++) press(KeyEvent.KEYCODE_TAB);
                     bar = true;
+                    at = 0;
+                    player.evaluateJavascript("!!window.CSSLayerBlockRule", answer -> wide = "true".equals(answer)); // vedi player_page
                     break;
                 default: return true;
             }
         } else switch (name) {
-            case "Ok": press(KeyEvent.KEYCODE_ENTER); break;
-            case "Left": press(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON); break;
-            case "Right": press(KeyEvent.KEYCODE_TAB); break;
+            case "Ok":
+                if (onForward()) { press(KeyEvent.KEYCODE_DPAD_RIGHT); press(KeyEvent.KEYCODE_DPAD_RIGHT); break; }
+                press(KeyEvent.KEYCODE_ENTER);
+                if (at > FORWARD + 1) at = 99; // può aver aperto un menu: da lì non si sa più dove si è
+                break;
+            case "Left": press(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON); at--; break;
+            case "Right": press(KeyEvent.KEYCODE_TAB); at++; break;
             case "Up": press(KeyEvent.KEYCODE_DPAD_UP); break;
             case "Down": press(KeyEvent.KEYCODE_DPAD_DOWN); break;
             default: return true;
         }
+        ring.setVisibility(onForward() ? View.VISIBLE : View.GONE);
         main.removeCallbacks(video);
         main.postDelayed(video, 10_000);
         return true;
     }
+    /** "Avanti di 10 secondi" VixSrc l'ha aggiunto a mano: si seleziona, ma non si illumina e OK non lo preme. Lo facciamo noi. */
+    private boolean onForward() { return bar && wide && at == FORWARD; }
     /** Dai pulsanti al video: chiude il menu aperto e toglie la selezione. */
     private final Runnable video = this::backToVideo;
     private void backToVideo() {
@@ -270,6 +292,7 @@ public class MainActivity extends Activity {
         if (player == null || !bar) return;
         press(KeyEvent.KEYCODE_ESCAPE);
         inside = bar = false;
+        ring.setVisibility(View.GONE);
         WebView p = player;
         main.postDelayed(() -> { if (p == player) p.evaluateJavascript("document.body.tabIndex=-1;document.activeElement.blur();document.body.focus()", null); }, 100);
     }
@@ -277,8 +300,13 @@ public class MainActivity extends Activity {
     private void press(int code, int meta) {
         View target = full != null ? full : player;
         if (target == null) return;
-        // Il primo Tab entra nel player: senza, i tasti resterebbero nella nostra pagina.
-        if (!inside) { inside = true; press(KeyEvent.KEYCODE_TAB); }
+        // Il primo Tab entra nel player: senza, i tasti resterebbero nella nostra pagina. Finché non è entrato, gli altri aspettano.
+        if (!inside) { inside = true; key(target, KeyEvent.KEYCODE_TAB, 0); entered = SystemClock.uptimeMillis() + 250; }
+        if (SystemClock.uptimeMillis() >= entered) key(target, code, meta);
+        else main.postAtTime(() -> key(target, code, meta), entered);
+    }
+    private void key(View target, int code, int meta) {
+        if (target != player && target != full) return; // chiuso nel frattempo
         long now = SystemClock.uptimeMillis();
         target.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0, meta));
         target.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0, meta));
