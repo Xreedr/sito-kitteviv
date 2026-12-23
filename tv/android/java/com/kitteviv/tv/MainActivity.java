@@ -155,7 +155,8 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return r.isForMainFrame(); }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { nativeEvent("key:Back"); return true; }
         });
-        player.setWebChromeClient(new WebChromeClient() {
+        // Il player di VixSrc riempie già lo schermo: senza lo schermo intero vero, backToVideo può usarne il tasto.
+        player.setWebChromeClient(keys ? new WebChromeClient() : new WebChromeClient() {
             @Override public void onShowCustomView(View v, CustomViewCallback done) {
                 leaveFull();
                 full = v;
@@ -209,7 +210,9 @@ public class MainActivity extends Activity {
         int media = media(code);
         if (media != 0 && player != null) {
             if (e.getAction() != KeyEvent.ACTION_DOWN || appKeys) return true;
-            if (bar) { video.run(); main.postDelayed(() -> press(media), 200); } else press(media);
+            boolean first = bar;
+            if (first) video.run();
+            main.postDelayed(() -> { press(media); soon(3000); }, first ? 200 : 0);
             return true;
         }
         if (name == null && c < 33) return super.dispatchKeyEvent(e); // volume, spegnimento…
@@ -255,9 +258,9 @@ public class MainActivity extends Activity {
         if (name.equals("Back")) { video.run(); return true; }
         if (!bar) {
             switch (name) {
-                case "Ok": press(KeyEvent.KEYCODE_SPACE); return true;
-                case "Left": press(KeyEvent.KEYCODE_DPAD_LEFT); return true;
-                case "Right": press(KeyEvent.KEYCODE_DPAD_RIGHT); return true;
+                case "Ok": press(KeyEvent.KEYCODE_SPACE); soon(3000); return true;
+                case "Left": press(KeyEvent.KEYCODE_DPAD_LEFT); soon(3000); return true;
+                case "Right": press(KeyEvent.KEYCODE_DPAD_RIGHT); soon(3000); return true;
                 case "Up": case "Down": // il pulsante al centro, la linea del tempo, poi play
                     for (int i = 0; i < 3; i++) press(KeyEvent.KEYCODE_TAB);
                     bar = true;
@@ -279,18 +282,24 @@ public class MainActivity extends Activity {
             default: return true;
         }
         ring.setVisibility(onForward() ? View.VISIBLE : View.GONE);
-        main.removeCallbacks(video);
-        main.postDelayed(video, 10_000);
+        soon(10_000);
         return true;
+    }
+    private void soon(long wait) {
+        main.removeCallbacks(video);
+        main.postDelayed(video, wait);
     }
     /** "Avanti di 10 secondi" VixSrc l'ha aggiunto a mano: si seleziona, ma non si illumina e OK non lo preme. Lo facciamo noi. */
     private boolean onForward() { return bar && wide && at == FORWARD; }
-    /** Dai pulsanti al video: chiude il menu aperto e toglie la selezione. */
+    /** Resta solo il video: chiude il menu aperto, toglie la selezione e nasconde la barra. */
     private final Runnable video = this::backToVideo;
     private void backToVideo() {
         main.removeCallbacks(video);
-        if (player == null || !bar) return;
+        if (player == null || !inside) return;
         press(KeyEvent.KEYCODE_ESCAPE);
+        // Dopo un Tab il player tiene fissa la barra. La nasconde subito solo con Esc a schermo intero, che si accende con F.
+        // Due volte, perché se era già acceso il primo F lo spegne.
+        for (int i = 0; i < 2; i++) { press(KeyEvent.KEYCODE_F); press(KeyEvent.KEYCODE_ESCAPE); }
         inside = bar = false;
         ring.setVisibility(View.GONE);
         WebView p = player;
