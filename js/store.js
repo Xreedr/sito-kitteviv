@@ -8,7 +8,7 @@ import { currentUser } from './session.js';
 import { load, save, update } from './cloud.js';
 
 const MAX_HISTORY = 40;
-const MAX_PROGRESS = 600;
+const MAX_PROGRESS = 3000; // circa 200 KB: un documento di Firestore ne contiene 1000
 
 const key = name => `ms_${currentUser()}_${name}`;
 // Il valore, o quello di riserva se manca. (I browser delle TV non conoscono ??)

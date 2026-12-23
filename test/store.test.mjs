@@ -204,3 +204,10 @@ test('lists the previous version could not send are sent now', async () => {
   assert.equal(cloudLists()[0].name, 'Unsent');
 });
 
+test('long shows keep their marks after a sync', async () => {
+  reset();
+  for (let i = 1; i <= 650; i++) S.setSeen('tv', 7, 1, i, true);
+  await S.sync();
+  for (let i = 1; i <= 650; i++) assert.equal(S.getVideo('tv', 7, 1, i).seen, true);
+});
+
