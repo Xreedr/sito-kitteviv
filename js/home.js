@@ -690,6 +690,21 @@ async function openTitle(type, id) {
     h('.sheet-title', {}, h('h2', {}, logo ? h('img', { src: logo, alt: name }) : name))].filter(Boolean));
 
   const top = h('div');
+  // Sulla TV la scheda ha anche i pulsanti che altrove stanno nella pagina del player.
+  const forTV = v => {
+    const seen = t(v.seen ? 'mark_unseen' : 'mark_seen');
+    const act = change => e => {
+      const at = [...top.querySelectorAll('.btn')].indexOf(e.currentTarget);
+      change(); syncSoon(); refreshTop(); drawTop();
+      const all = top.querySelectorAll('.btn');
+      focusOn(all[Math.min(at, all.length - 1)]);
+    };
+    return [
+      v.resumeAt ? button(t('restart'), { iconName: 'restart', href: `${watchUrl(type, id, v.s, v.e)}&t=0` }) : null,
+      button(type === 'tv' ? `${seen}: ${t('ep_short', v)}` : seen, { iconName: v.seen ? 'close' : 'check', onclick: act(() => setSeen(type, id, v.s, v.e, !v.seen)) }),
+      findInHistory(type, id) ? button(t('remove_continue'), { iconName: 'trash', onclick: act(() => { dropFromHistory(type, id); toast(t('removed_continue', { name })); }) }) : null,
+    ];
+  };
   const drawTop = () => {
     const v = playTarget(type, id);
     const tv = type === 'tv';
@@ -698,6 +713,7 @@ async function openTitle(type, id) {
     top.replaceChildren(...[
       h('.actions', {},
         button(label, { look: 'main', iconName: 'play', href: watchUrl(type, id, v.s, v.e) }),
+        isTV() && forTV(v),
         castButton(() => { const now = playTarget(type, id); return { type, id, s: now.s, e: now.e }; }, drawTop),
         button(t('add_to_list'), { iconName: 'plus', onclick: e => openPicker(e.currentTarget, title) }),
         trailer && button(t('trailer'), { iconName: 'film', onclick: () => playTrailer(media, trailer) }),
