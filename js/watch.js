@@ -202,7 +202,7 @@ function drawInfo() {
     type === 'tv' && h('p.info-ep', {}, t('ep_long', { s, e }) + epName),
     h('.actions', {},
       next && button(t('next_episode'), { look: 'main', iconName: 'next', href: watchUrl(type, id, next.s, next.e), onclick: ev => inPlace(ev, next.s, next.e) }),
-      button(t('restart'), { iconName: 'restart', onclick: () => { store(); play.finished = false; startPlayer(0); } }),
+      button(t('restart'), { iconName: 'restart', onclick: () => { store(); remember(); startPlayer(0); } }),
       button(t(video.seen ? 'mark_unseen' : 'mark_seen'), { iconName: video.seen ? 'close' : 'check', onclick: () => { setSeen(type, id, s, e, !video.seen); drawInfo(); drawEpisodes(); } }),
       button(t('details'), { iconName: 'down', href: `home.html#titolo/${type}/${id}` })),
     h('.sources', {}, h('span', { id: 'source-label' }, t('source')),
