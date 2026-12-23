@@ -36,7 +36,7 @@ let s, e;                 // episodio in corso
 let source = 0;
 let details = null;       // scheda TMDB del titolo
 let episode = null;       // scheda TMDB dell'episodio
-let next = null;          // episodio seguente, se già uscito
+let next;                 // episodio seguente: null se non c'è o non è uscito, undefined se non si sa ancora
 let shownSeason = 1;
 let frame = null, oldWindow = null;
 let play = null;          // stato della riproduzione in corso
@@ -131,7 +131,7 @@ function finish() {
   if (play.finished) return;
   play.finished = true;
   if (next) remember({ season: next.s, episode: next.e, epname: next.name, next: true });
-  else if (details) dropFromHistory(type, id);
+  else if (type === 'movie' || next === null) dropFromHistory(type, id);
   if (type === 'tv') drawEpisodes();
 }
 
@@ -286,7 +286,7 @@ function goTo(season, number) {
 async function openEpisode() {
   readAddress();
   shownSeason = s;
-  episode = null; next = null; line = null;
+  episode = null; next = undefined; line = null;
   startPlayer();
   drawInfo();
   await loadInfo();
@@ -298,13 +298,14 @@ async function loadInfo() {
     details = await titleDetails(type, id);
     if (type === 'tv') {
       const [episodes, following] = await Promise.all([
-        seasonEpisodes(id, s).catch(() => []), nextEpisode(id, seasons(), s, e).catch(() => null)]);
+        seasonEpisodes(id, s).catch(() => []), nextEpisode(id, seasons(), s, e).catch(() => undefined)]);
       if (wanted !== `${s}/${e}`) return;
       episode = episodes.find(x => x.episode_number === e) || null;
       next = following;
     }
     frame.title = titleName();
-    if (!play.finished) remember();
+    if (play.finished) { play.finished = false; finish(); } // finito prima di sapere cosa viene dopo
+    else remember();
     syncSoon();
     drawInfo();
     drawEpisodes(true);
