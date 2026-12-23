@@ -20,6 +20,10 @@ e poi http://localhost:8000. Aprire i file con un doppio clic non funziona.
 - i18n.js      tutti i testi, in 5 lingue
 - ui.js        pulsanti, icone, riga dei progressi
 - brand.js     il disegno del gatto
+- search.js    ricerca, errori di battitura e persone
+- remote.js    telecomando e vista TV
+- compat.js    funzioni che mancano ai browser vecchi
+Prove automatiche su progressi e liste: node --test
 Colori e caratteri si cambiano in cima a css/base.css.
 
 ## Utenti
