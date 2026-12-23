@@ -11,6 +11,24 @@ body { background: var(--notte-fondo); }
 .loading { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: var(--s4); background: var(--notte); color: var(--testo-spento); pointer-events: none; }
 .loading .tail { width: min(240px, 50vw); animation: avanti 1.8s ease-in-out infinite alternate; }
 
+/* Vista TV: il video riempie lo schermo e i comandi stanno sopra */
+.cinema { overflow: hidden; }
+.cinema .screen { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; width: 100%; height: 100%; max-height: none; margin: 0; border-radius: 0; }
+.cinema .screen:focus-visible { outline: none; }
+.player-bar { position: absolute; right: 0; bottom: 0; left: 0; z-index: 2; background: var(--notte); }
+.bar-line { height: .5rem; background: var(--superficie-chiara); }
+.bar-line span { display: block; height: 100%; background: var(--gatto); }
+.bar-buttons { display: flex; align-items: center; padding: 1rem var(--lato); }
+.bar-buttons .btn { margin-right: var(--s4); }
+.bar-buttons .btn:last-child { margin-right: 0; }
+.bar-time { margin-right: auto; font-weight: 500; font-variant-numeric: tabular-nums; }
+.player-hint { position: absolute; top: 2rem; right: 20%; left: 20%; z-index: 2; padding: var(--s4); border-radius: var(--r-l); background: var(--notte); text-align: center; }
+.player-hint strong, .player-hint span { display: block; }
+.player-hint span { color: var(--testo-spento); }
+.paused { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-content: center; background: var(--notte); font: 400 var(--t-2xl)/var(--i-titoli) var(--font-titoli); }
+.paused img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: .3; }
+.paused p { position: relative; }
+
 /* Il video è passato alla TV */
 .on-tv { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s4); padding: var(--s4); background: var(--notte); text-align: center; }
 

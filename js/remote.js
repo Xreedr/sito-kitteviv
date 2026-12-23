@@ -21,13 +21,13 @@ document.documentElement.classList.toggle('tv', (remembered.get() || (TV_NAMES.t
 
 const FOCUSABLE = 'a[href], button, input, select, [tabindex="0"]';
 const WAYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
-const BACK_KEYS = [461, 10009]; // LG e Samsung
+export const BACK_KEYS = [461, 10009]; // LG e Samsung
 // Certi telecomandi mandano solo il numero del tasto, senza il nome.
 const CODES = { 13: 'Enter', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown' };
 export const keyName = e => (!e.key || e.key === 'Unidentified' ? CODES[e.keyCode] || '' : e.key);
 
 // Un menu aperto, il prossimo episodio o la scheda del titolo tengono la selezione al loro interno.
-const scope = () => document.querySelector('.float, .up-next') || document.querySelector('dialog[open]') || document.body;
+const scope = () => document.querySelector('.keys') || document.querySelector('.float, .up-next') || document.querySelector('dialog[open]') || document.body;
 
 function visible(el) {
   if (el.disabled || el.tabIndex < 0 || el.closest('.skip, .preview, [aria-hidden="true"]')) return false;

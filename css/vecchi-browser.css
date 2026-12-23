@@ -45,7 +45,8 @@
   @media (max-width: 760px) { .sheet-media::before { padding-top: 68.75%; } }
 
   .tv :focus { outline: 5px solid var(--occhio); outline-offset: 4px; }
-  .tv main:focus, .tv dialog:focus { outline: none; }
+  .tv main:focus, .tv dialog:focus, .cinema .screen:focus { outline: none; }
+  .cinema .screen::before { display: none; }
   .tv .genres a:focus { outline-offset: -5px; }
   .tv .saved > .round:focus, .tv .saved-link:focus .saved-play { opacity: 1; }
   @media (hover: hover) {

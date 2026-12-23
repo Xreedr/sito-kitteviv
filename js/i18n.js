@@ -137,6 +137,19 @@ const TEXT = {
   on_tv: ['Stai guardando sulla TV', 'Playing on the TV', 'Lecture sur la TV', 'Viendo en la TV', 'Läuft auf dem TV'],
   resume_here: ['Riprendi qui', 'Resume here', 'Reprendre ici', 'Seguir aquí', 'Hier fortsetzen'],
 
+  // Vista TV: tastiera e comandi del video. Li usa anche l'app
+  space: ['Spazio', 'Space', 'Espace', 'Espacio', 'Leerzeichen'],
+  erase: ['Cancella', 'Delete', 'Effacer', 'Borrar', 'Löschen'],
+  capitals: ['Maiuscole', 'Capitals', 'Majuscules', 'Mayúsculas', 'Großbuchstaben'],
+  done: ['Fatto', 'Done', 'OK', 'Listo', 'Fertig'],
+  bar_pause: ['Pausa', 'Pause', 'Pause', 'Pausa', 'Pause'],
+  bar_play: ['Riprendi', 'Resume', 'Reprendre', 'Reanudar', 'Weiter'],
+  paused: ['In pausa', 'Paused', 'En pause', 'En pausa', 'Pausiert'],
+  audio_it: ['Audio: italiano', 'Audio: Italian', 'Audio : italien', 'Audio: italiano', 'Ton: Italienisch'],
+  audio_en: ['Audio: inglese', 'Audio: English', 'Audio : anglais', 'Audio: inglés', 'Ton: Englisch'],
+  bar_hint: ['OK mette in pausa, destra e sinistra spostano di 10 secondi, giù mostra i pulsanti, Indietro esce', 'OK pauses, left and right skip 10 seconds, down shows the buttons, Back exits', 'OK met en pause, gauche et droite sautent 10 secondes, bas affiche les boutons, Retour quitte', 'OK pausa, izquierda y derecha saltan 10 segundos, abajo muestra los botones, Atrás sale', 'OK pausiert, links und rechts springen 10 Sekunden, unten zeigt die Tasten, Zurück beendet'],
+  bar_hint_other: ['Questa fonte si comanda solo con il puntatore. Indietro esce', 'This source only works with a pointer. Back exits', 'Cette source se commande seulement au pointeur. Retour quitte', 'Esta fuente solo se maneja con el puntero. Atrás sale', 'Diese Quelle lässt sich nur mit einem Zeiger bedienen. Zurück beendet'],
+
   // Player
   player_loading: ['Il player si sta caricando', 'Loading the player', 'Chargement du lecteur', 'Cargando el reproductor', 'Player wird geladen'],
   source: ['Fonte video', 'Video source', 'Source vidéo', 'Fuente de vídeo', 'Videoquelle'],

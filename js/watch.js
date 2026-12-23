@@ -7,6 +7,7 @@ import {
 } from './store.js';
 import { h, icon, brand, tail, setTail, clock, timeLeft, button, message, episodeRow, posterCard, rail, removeIn } from './ui.js';
 import { isTV, keyName } from './remote.js';
+import { playerBar } from './player-bar.js';
 import { castButton, listenForCast } from './cast.js';
 
 requireSession();
@@ -18,7 +19,7 @@ const PLAYER_ORIGIN = new URL(PLAYER).origin;
 const SOURCES = [
   (type, id, s, e, startAt) => {
     const url = new URL(PLAYER + (type === 'movie' ? `/movie/${id}` : `/tv/${id}/${s}/${e}`));
-    url.search = new URLSearchParams({ lang: 'it', autoplay: 'true', primaryColor: '8e7cff', secondaryColor: '191b2e', ...(startAt && { startAt }) });
+    url.search = new URLSearchParams({ lang: audio, autoplay: 'true', primaryColor: '8e7cff', secondaryColor: '191b2e', ...(startAt && { startAt }) });
     return url.href;
   },
   (type, id, s, e) => `https://vidsrc.to/embed/${type === 'movie' ? `movie/${id}` : `tv/${id}/${s}/${e}`}`,
@@ -32,15 +33,21 @@ const params = new URLSearchParams(location.search);
 const type = params.get('type') === 'tv' ? 'tv' : 'movie';
 const id = params.get('id') || '';
 if (!/^\d+$/.test(id)) location.replace('home.html');
+if (params.get('t')) history.replaceState(null, '', location.pathname + location.search.replace(/&t=0\b/, ''));
 
+let restart = params.get('t') === '0'; // "Ricomincia da capo" dalla scheda del titolo: vale una volta sola
 let s, e;                 // episodio in corso
 let source = 0;
+let audio = 'it';         // lingua chiesta a VixSrc
 let details = null;       // scheda TMDB del titolo
 let episode = null;       // scheda TMDB dell'episodio
 let next;                 // episodio seguente: null se non c'è o non è uscito, undefined se non si sa ancora
 let shownSeason = 1;
 let frame = null, oldWindow = null;
 let play = null;          // stato della riproduzione in corso
+
+const holder = h('div'); // qui dentro il player si cambia senza toccare i comandi della TV
+screen.append(holder);
 
 function readAddress() {
   if (type !== 'tv') return;
@@ -53,12 +60,12 @@ function readAddress() {
 // ── Riproduzione ──
 
 function startPlayer(from) {
-  const video = getVideo(type, id, s, e);
-  const startAt = from === undefined ? video.resumeAt : from;
+  const saved = getVideo(type, id, s, e);
+  const startAt = Math.floor(from === undefined ? saved.resumeAt : from);
   play = {
-    t: startAt, d: video.d, startAt,
+    t: startAt, d: saved.d, startAt,
     armed: !startAt,      // finché il player non arriva al punto salvato, i suoi tempi non si salvano
-    firstEvent: 0, savedAt: 0, finished: false,
+    firstEvent: 0, savedAt: 0, finished: false, paused: false,
   };
   oldWindow = frame && frame.contentWindow;
   stopCountdown();
@@ -67,8 +74,7 @@ function startPlayer(from) {
   const ready = () => loading.remove();
   frame.addEventListener('load', ready);
   setTimeout(ready, 8000);
-  screen.replaceChildren(frame, loading);
-  if (document.fullscreenElement === screen) frame.focus();
+  holder.replaceChildren(frame, loading);
   drawProgress();
 }
 
@@ -88,6 +94,8 @@ addEventListener('message', ev => {
 });
 
 function onPlayer(event, time, duration) {
+  if (event === 'pause' || event === 'ended') play.paused = true;
+  else if (event === 'play' || event === 'timeupdate') play.paused = false;
   const d = duration || play.d || ((episode || {}).runtime || (details || {}).runtime || 0) * 60;
   if (!d) return;
   if (event === 'ended') { play.armed = true; update(d, d); store(); finish(); syncSoon(300); startCountdown(); return; }
@@ -137,7 +145,7 @@ function finish() {
 }
 
 let countdown = null;
-function stopCountdown() { clearInterval(countdown); removeIn(screen, '.up-next'); }
+function stopCountdown() { clearInterval(countdown); removeIn(screen, '.up-next'); if (bar) bar.draw(); }
 function startCountdown() {
   if (!next) return;
   stopCountdown();
@@ -147,26 +155,44 @@ function startCountdown() {
   screen.append(h('.up-next', { role: 'dialog', 'aria-label': t('next_episode') },
     h('h2', {}, next.name || t('ep_long', next)), label,
     h('.actions', {}, button(t('play_now'), { look: 'main', iconName: 'play', onclick: go }), button(t('stay'), { onclick: stopCountdown }))));
-  if (isTV()) screen.querySelector('.up-next .btn-main').focus();
+  if (bar) { bar.draw(); screen.querySelector('.up-next .btn-main').focus(); }
   countdown = setInterval(() => { left--; if (left) label.textContent = t('next_in', { n: left }); else go(); }, 1000);
 }
 
 // ── Telecomando ──
-// Una volta dentro il player le frecce sono sue e non tornano più alla pagina. Per questo sulla TV
-// ci si ferma sul riquadro: OK apre a schermo intero, Indietro ne esce e la selezione torna qui.
-if (isTV()) {
+
+// In pausa il player si chiude: è l'unico modo di fermarlo da qui. Riprendendo riparte dallo stesso minuto.
+function pausePlayer() {
+  store();
+  syncSoon(800);
+  play.paused = true;
+  oldWindow = frame && frame.contentWindow;
+  const picture = image((details || {}).backdrop_path, 'w1280');
+  holder.replaceChildren(h('.paused', {}, picture && h('img', { src: picture, alt: '' }), h('p', {}, t('paused'))));
+  drawProgress();
+}
+
+const bar = isTV() ? playerBar(screen, {
+  state: () => ({ t: 0, d: 0, ...play, ours: source === 0, next: Boolean(next), audio, name: [titleName(), type === 'tv' && t('ep_short', { s, e })].filter(Boolean).join(', ') }),
+  toggle: () => { if (play.paused) startPlayer(play.d && play.t >= play.d ? 0 : play.t); else pausePlayer(); },
+  seek: at => {
+    if (play.paused) { play.t = at; play.armed = true; store(); drawProgress(); }
+    else startPlayer(at);
+  },
+  next: () => goTo(next.s, next.e),
+  audio: () => { audio = audio === 'it' ? 'en' : 'it'; if (!play.paused) startPlayer(play.t); },
+  stay: stopCountdown,
+  give: () => frame.focus(),
+}) : null;
+if (bar) {
   screen.tabIndex = 0;
   screen.setAttribute('role', 'button');
   screen.setAttribute('aria-label', t('open_player'));
   screen.addEventListener('keydown', ev => {
-    if (keyName(ev) !== 'Enter' || ev.target !== screen) return;
+    if (keyName(ev) !== 'Enter' || ev.target !== screen || bar.isOpen()) return;
     ev.preventDefault();
-    // Se la TV non concede lo schermo intero, il player riceve comunque i tasti.
-    const opening = screen.requestFullscreen && screen.requestFullscreen();
-    if (opening) opening.catch(() => {});
-    if (frame) frame.focus();
+    bar.enter();
   });
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) screen.focus(); });
 }
 
 // ── Guarda sulla TV ──
@@ -176,7 +202,7 @@ function movedToTV() {
   stopCountdown();
   play.armed = false;
   oldWindow = frame && frame.contentWindow;
-  screen.replaceChildren(h('.on-tv', {}, h('p', {}, t('on_tv')),
+  holder.replaceChildren(h('.on-tv', {}, h('p', {}, t('on_tv')),
     button(t('resume_here'), { look: 'main', iconName: 'play', onclick: () => { sync().then(openEpisode); } })));
 }
 
@@ -184,6 +210,7 @@ function movedToTV() {
 
 let line = null;
 function drawProgress() {
+  if (bar) bar.draw();
   const ratio = play.d ? Math.min(1, play.t / play.d) : 0;
   if (!ratio) { line = null; progress.replaceChildren(h('p.note', {}, t(source ? 'source_no_time' : 'saving'))); return; }
   if (!line) {
@@ -221,7 +248,7 @@ function drawInfo() {
     h('.sources', {}, h('span', { id: 'source-label' }, t('source')),
       h('div', { role: 'group', 'aria-labelledby': 'source-label', 'aria-describedby': 'source-note' }, SOURCES.map((_, i) => h('button', {
         type: 'button', 'aria-pressed': String(i === source),
-        onclick: () => { if (i === source) return; store(); source = i; line = null; drawInfo(); startPlayer(); },
+        onclick: () => { if (i === source) return; store(); source = i; line = null; drawInfo(); startPlayer(); if (bar) { bar.reset(); bar.enter(); } },
       }, i ? t('source_n', { n: i + 1 }) : 'VixSrc'))),
       h('p.note', { id: 'source-note' }, t('sources_note'))),
     h('.meta', {},
@@ -298,10 +325,13 @@ function goTo(season, number) {
 // Carica l'episodio (o il film) scritto nell'indirizzo.
 async function openEpisode() {
   readAddress();
+  if (bar) bar.reset();
   shownSeason = s;
   episode = null; next = undefined; line = null;
-  startPlayer();
+  startPlayer(restart ? 0 : undefined);
+  restart = false;
   drawInfo();
+  if (bar) bar.enter();
   await loadInfo();
 }
 
