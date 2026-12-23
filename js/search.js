@@ -52,11 +52,14 @@ export async function searchTitles(query, type, page = 1) {
 
 // Se la parola esiste, TMDB non cerca quelle più lunghe: "master" non trova MasterChef, "masterc" sì.
 // Si prova quindi ogni lettera dopo l'ultima parola e si tengono solo i titoli che la contengono davvero.
+// Le risposte che tardano si saltano: meglio qualche titolo in meno che aspettare.
+const PATIENCE = 700; // ms
 async function longerWords(path, q) {
   const word = q.split(' ').pop();
   if (word.length < 4 || !/^[a-z]+$/.test(word)) return [];
+  const late = new Promise(done => setTimeout(done, PATIENCE, []));
   const found = await Promise.all([...'abcdefghijklmnopqrstuvwxyz'].map(letter =>
-    tmdb(path, { query: q + letter }).then(d => d.results || [], () => [])));
+    Promise.race([late, tmdb(path, { query: q + letter }).then(d => d.results || [], () => [])])));
   return found.flat().filter(x => hasWords(x, q));
 }
 
