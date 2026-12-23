@@ -159,7 +159,7 @@ function openAccount(anchor) {
     button(t(isTV() ? 'tv_view_off' : 'tv_view'), { iconName: 'tv', onclick: () => { setTV(!isTV()); closeFloat(); anchor.focus(); } }),
     button(t('logout'), { onclick: logout }),
     // Logo e frase, in inglese, sono quelli chiesti dalle regole di TMDB.
-    h('p.credit', { lang: 'en' }, h('img', { src: TMDB_LOGO, alt: 'TMDB', width: 92, height: 12 }),
+    h('p.credit', { lang: 'en' }, h('img', { src: TMDB_LOGO, alt: 'TMDB', width: 92, height: 12, onerror: e => e.target.remove() }),
       'This product uses the TMDB API but is not endorsed or certified by TMDB.'));
 }
 
