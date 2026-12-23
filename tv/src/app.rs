@@ -1,5 +1,6 @@
 //! Lo stato dell'app: schermate, telecomando, riproduzione, sincronizzazione.
 //! Gira tutto su un solo thread; le richieste di rete stanno su altri e tornano qui come messaggi.
+use crate::cast;
 use crate::cloud::{self, CloudError, LoginError, Session};
 use crate::net::{now, quoted_after, Fail};
 use crate::search::{self, Answer};
@@ -117,6 +118,10 @@ pub struct App {
     sync_at: Option<i64>,
     syncing: bool,
     warned: bool,
+    asleep: bool, // l'app non è sullo schermo
+    look_at: i64, // quando guardare se il telefono ha mandato qualcosa
+    looking: bool,
+    cast_seen: cast::Seen,
 }
 
 const PLAYER: &str = include_str!("../../js/watch.js");
@@ -157,7 +162,8 @@ pub fn start(dir: PathBuf, lang: &str) -> (Sender<Msg>, Receiver<String>) {
         app.begin(&settings);
         loop {
             app.render();
-            let wait = if app.play.is_some() || app.sync_at.is_some() { Duration::from_millis(500) } else { Duration::from_secs(3600) };
+            let wait = if app.play.is_some() || app.sync_at.is_some() { Duration::from_millis(500) }
+                else if app.can_look() { Duration::from_millis(cast::LOOK_EVERY as u64) } else { Duration::from_secs(3600) };
             match rx.recv_timeout(wait) {
                 Ok(msg) => app.handle(msg),
                 Err(RecvTimeoutError::Timeout) => {}
@@ -171,7 +177,7 @@ pub fn start(dir: PathBuf, lang: &str) -> (Sender<Msg>, Receiver<String>) {
 
 impl App {
     pub fn new(tx: Sender<Msg>, out: Sender<String>, dir: PathBuf) -> App {
-        App { tx, out, store: Store::open(dir.clone(), ""), dir, session: Default::default(), screens: vec![], play: None, source: 0, page: Page::default(), count: 0, sync_at: None, syncing: false, warned: false }
+        App { tx, out, store: Store::open(dir.clone(), ""), dir, session: Default::default(), screens: vec![], play: None, source: 0, page: Page::default(), count: 0, sync_at: None, syncing: false, warned: false, asleep: false, look_at: 0, looking: false, cast_seen: Default::default() }
     }
     fn begin(&mut self, settings: &Value) {
         match (settings["user"].as_str(), settings["refresh"].as_str()) {
@@ -188,6 +194,7 @@ impl App {
         self.load_tab();
         self.warned = false;
         self.syncing = false;
+        (self.look_at, self.looking, self.cast_seen) = (0, false, Default::default());
         self.sync();
     }
     fn save_settings(&self) {
@@ -265,8 +272,8 @@ impl App {
             Msg::Key(k) => self.key(k),
             Msg::Char(c) => self.letter(c),
             Msg::Player(v) => self.player_events(&v),
-            Msg::Pause => { self.store_play(); self.sync(); }
-            Msg::Resume => self.sync(),
+            Msg::Pause => { self.asleep = true; self.store_play(); self.sync(); }
+            Msg::Resume => { self.asleep = false; self.look_at = 0; self.sync(); }
             Msg::Redraw => {
                 if self.play.is_some() { self.stop(); }
                 self.page = Page::default();
@@ -277,6 +284,7 @@ impl App {
     fn tick(&mut self) {
         let now = now();
         if self.sync_at.is_some_and(|at| at <= now) { self.sync(); }
+        if self.look_at <= now && !self.looking && self.can_look() { self.look_for_cast(); }
         if let Some(p) = &mut self.play {
             if p.hint_until > 0 && p.hint_until < now { p.hint_until = 0; }
             if p.countdown.is_some_and(|at| at <= now) { self.play_next(); }
@@ -574,6 +582,31 @@ impl App {
         });
     }
 
+    // ── Guarda sulla TV ──
+
+    fn can_look(&self) -> bool {
+        !self.asleep && !self.store.user.is_empty() && !matches!(self.screens.last(), None | Some(Screen { kind: Kind::Login(_), .. }))
+    }
+    fn look_for_cast(&mut self) {
+        self.looking = true;
+        let (session, user, seen) = (self.session.clone(), self.store.user.clone(), self.cast_seen);
+        self.run(move || cast::look(&mut session.lock().unwrap(), seen), move |app, result| {
+            if app.store.user != user { return; }
+            app.looking = false;
+            app.look_at = now() + cast::LOOK_EVERY;
+            // Senza rete si riprova al prossimo giro; se l'accesso è scaduto se ne accorge la sincronizzazione.
+            let Ok((seen, start)) = result else { return };
+            app.cast_seen = seen;
+            if let Some(x) = start.filter(|_| app.can_look()) { app.play_from_phone(x); }
+        });
+    }
+    fn play_from_phone(&mut self, x: cast::Start) {
+        self.store_play();
+        self.source = 0; // l'unica fonte che parte dal minuto giusto
+        self.send(json!({ "do": "keys", "app": false }));
+        self.start_play(x.title, x.s, x.e, Some(x.t));
+    }
+
     // ── Player ──
 
     fn start_play(&mut self, title: Title, s: i64, e: i64, from: Option<i64>) {
@@ -713,7 +746,7 @@ fn sync_all(session: &mut Session, mine: &Saved, todo: &[Value]) -> Result<(Save
     })?;
     session.update("playlists", |doc| {
         lists = Store::lists_for_cloud(doc, todo);
-        (!todo.is_empty()).then(|| json!({ "items": Value::from(lists.clone()).to_string(), "at": now() }))
+        (!todo.is_empty()).then(|| cast::lists_doc(doc, &lists))
     })?;
     Ok((all, lists))
 }
@@ -830,6 +863,17 @@ mod tests {
         a.remember(None);
         a.on_player("ended", Some(2700.0), 2700.0);
         assert!(a.store.saved.history.is_empty() && a.play.as_ref().unwrap().countdown.is_none());
+    }
+    #[test]
+    fn a_title_from_the_phone_replaces_the_one_playing() {
+        let (mut a, screen, _r) = app("phone");
+        playing(&mut a, next(), 0);
+        a.on_player("pause", Some(300.0), 2700.0);
+        a.source = 2;
+        a.play_from_phone(cast::Start { title: Title { id: 9, name: "Film".into(), ..Default::default() }, s: 0, e: 0, t: 597 });
+        assert_eq!(a.store.video(true, 7, 1, 2).t, 300.0);
+        assert!(a.play.as_ref().is_some_and(|p| p.title.id == 9 && p.start_at == 597 && !p.armed));
+        assert!(screen.try_iter().any(|c| c.contains("movie/9?") && c.contains("startAt=597")));
     }
     #[test]
     fn unknown_next_episode_keeps_the_title() {
