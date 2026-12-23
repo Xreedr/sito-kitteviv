@@ -48,6 +48,8 @@
 }
 .float-title { font: 400 var(--t-m)/var(--i-titoli) var(--font-titoli); overflow-wrap: anywhere; }
 .float .field { color: var(--testo-spento); }
+.credit { max-width: 260px; color: var(--testo-spento); font-size: var(--t-xs); }
+.credit img { display: block; margin-bottom: 6px; }
 .float .input, .float .select { width: 100%; background-color: var(--notte); color: var(--testo); }
 .pick { display: grid; gap: var(--s1); }
 .pick button { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%; min-height: 44px; padding: var(--s2) var(--s3); border-radius: var(--r-m); text-align: left; overflow-wrap: anywhere; }

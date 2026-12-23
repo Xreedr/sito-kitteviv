@@ -145,6 +145,7 @@ function openFloat(anchor, ...content) {
   return box;
 }
 
+const TMDB_LOGO = 'https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg';
 function openAccount(anchor) {
   if (document.querySelector('.float')) { closeFloat(); return; }
   const select = h('select.select', { onchange: e => { setLang(e.target.value); location.reload(); } },
@@ -153,7 +154,10 @@ function openAccount(anchor) {
     h('p.float-title', {}, currentUser()),
     h('label.field', {}, t('language'), select),
     button(t(isTV() ? 'tv_view_off' : 'tv_view'), { iconName: 'tv', onclick: () => { setTV(!isTV()); closeFloat(); anchor.focus(); } }),
-    button(t('logout'), { onclick: logout }));
+    button(t('logout'), { onclick: logout }),
+    // Logo e frase, in inglese, sono quelli chiesti dalle regole di TMDB.
+    h('p.credit', { lang: 'en' }, h('img', { src: TMDB_LOGO, alt: 'TMDB', width: 92, height: 12 }),
+      'This product uses the TMDB API but is not endorsed or certified by TMDB.'));
 }
 
 // Scelta della lista, con spunta su quelle che contengono già il titolo.
