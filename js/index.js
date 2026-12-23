@@ -4,6 +4,7 @@ import { t, getLang } from './i18n.js';
 import { login } from './cloud.js';
 import { brandMark, busy, ready } from './ui.js';
 import './remote.js';
+import './keyboard.js';
 
 if (restoreSession()) location.replace(pageAfterLogin());
 

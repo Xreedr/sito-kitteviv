@@ -22,6 +22,8 @@ e poi http://localhost:8000. Aprire i file con un doppio clic non funziona.
 - brand.js     il disegno del gatto
 - search.js    ricerca, errori di battitura e persone
 - remote.js    telecomando e vista TV
+- player-bar.js  comandi del video in vista TV
+- keyboard.js    tastiera sullo schermo in vista TV
 - cast.js      "Guarda sulla TV": dal telefono alla TV
 - compat.js    funzioni che mancano ai browser vecchi
 Prove automatiche su progressi e liste: node --test

@@ -227,6 +227,16 @@ main[tabindex='-1']:focus { outline: none; }
 .tv .input:focus, .tv .select:focus { outline: 5px solid var(--occhio); }
 .tv .btn, .tv .input, .tv .select { min-height: 3.25rem; }
 
+/* Tastiera sullo schermo */
+.keys { position: fixed; right: 0; bottom: 0; left: 0; z-index: 60; padding: 1.5rem var(--lato) 2rem; background: var(--superficie); box-shadow: var(--ombra-2); }
+.keys-label { color: var(--testo-spento); }
+.keys-text { margin-bottom: 1rem; font-size: var(--t-xl); white-space: pre; overflow: hidden; }
+.keys-row { display: flex; justify-content: center; }
+.key { width: 4rem; height: 3rem; margin: .3rem; border-radius: var(--r-m); background: var(--superficie-chiara); font-weight: 500; }
+.key-wide { width: auto; min-width: 10rem; padding: 0 1.5rem; }
+.key[aria-pressed='true'] { background: var(--testo); color: var(--notte-fondo); }
+.key-main { background: var(--occhio); color: var(--notte-fondo); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

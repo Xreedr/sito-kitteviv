@@ -15,6 +15,7 @@ import {
   picture, cover, posterCard, rail, EMPTY_BACKDROP, focusOn, removeIn,
 } from './ui.js';
 import { isTV, setTV } from './remote.js';
+import './keyboard.js';
 import { castButton, listenForCast } from './cast.js';
 
 requireSession();
