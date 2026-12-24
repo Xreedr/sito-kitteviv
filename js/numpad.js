@@ -1,10 +1,16 @@
 // Philips con Titan OS: nel suo browser frecce e OK muovono un puntatore e al sito non arrivano mai.
-// I numeri sì, e il tasto 123 del telecomando trasforma frecce e OK proprio in 2 4 6 8 e 5. Qui tornano frecce.
+// I numeri sì: qui 2 4 6 8 diventano frecce, 5 OK e 0 Indietro. Si accende premendo 4, 5, 6.
+// Il tasto 1 non si usa: su certi telecomandi apre le informazioni della TV.
 import { toast } from './ui.js';
 import { t } from './i18n.js';
 
 const ARROWS = { 2: 'ArrowUp', 4: 'ArrowLeft', 6: 'ArrowRight', 8: 'ArrowDown', 5: 'Enter' };
 const BACK = 461; // il codice di Indietro che il resto del sito conosce già
+
+const START = '456';
+let typed = '';
+let on = false;
+try { on = localStorage.getItem('ms_numpad') === '1'; } catch { /* memoria bloccata: si riaccende a ogni pagina */ }
 
 const isTV = () => document.documentElement.classList.contains('tv');
 
@@ -12,6 +18,18 @@ const isTV = () => document.documentElement.classList.contains('tv');
 function translate(e) {
   if (!isTV() || e.altKey || e.ctrlKey || e.metaKey) return;
   const number = e.keyCode >= 48 && e.keyCode <= 57 ? e.keyCode - 48 : null;
+  if (!on) {
+    if (number === null) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.repeat) return;
+    typed = (typed + number).slice(-START.length);
+    if (typed !== START) return;
+    on = true;
+    try { localStorage.setItem('ms_numpad', '1'); } catch { /* vale per questa pagina */ }
+    toast(t('numpad_on'));
+    return;
+  }
   const back = number === 0 || e.keyCode === 8;
   const key = back ? 'GoBack' : ARROWS[number];
   if (!key) return;
@@ -26,12 +44,7 @@ function translate(e) {
 }
 
 function hint() {
-  if (!isTV()) return;
-  try {
-    if (sessionStorage.getItem('ms_numpad')) return;
-    sessionStorage.setItem('ms_numpad', '1');
-  } catch { /* memoria bloccata: lo si dice a ogni pagina */ }
-  toast(t('numpad_hint'));
+  if (isTV() && !on) toast(t('numpad_hint'));
 }
 
 if (/NETTV\/|TitanOS\//.test(navigator.userAgent)) {
