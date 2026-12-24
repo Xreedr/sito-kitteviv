@@ -134,6 +134,11 @@ pub struct App {
     look_at: i64, // quando guardare se il telefono ha mandato qualcosa
     looking: bool,
     cast_seen: cast::Seen,
+    me: String, // che TV è, per i comandi del telefono
+    got: i64,   // ultimo comando eseguito
+    told: Option<Value>, // ultimo stato scritto per il telefono
+    telling: bool,
+    quick_until: i64, // il telefono sta comandando: si guarda più spesso
 }
 
 /// Ogni freccia sposta il player di 5 secondi.
@@ -192,7 +197,7 @@ pub fn start(dir: PathBuf, lang: &str) -> (Sender<Msg>, Receiver<String>) {
 
 impl App {
     pub fn new(tx: Sender<Msg>, out: Sender<String>, dir: PathBuf) -> App {
-        App { tx, out, store: Store::open(dir.clone(), ""), dir, session: Default::default(), screens: vec![], play: None, source: 0, page: Page::default(), count: 0, sync_at: None, syncing: false, warned: false, asleep: false, look_at: 0, looking: false, cast_seen: Default::default() }
+        App { tx, out, store: Store::open(dir.clone(), ""), dir, session: Default::default(), screens: vec![], play: None, source: 0, page: Page::default(), count: 0, sync_at: None, syncing: false, warned: false, asleep: false, look_at: 0, looking: false, cast_seen: Default::default(), me: format!("app{}", now()), got: 0, told: None, telling: false, quick_until: 0 }
     }
     fn begin(&mut self, settings: &Value) {
         match (settings["user"].as_str(), settings["refresh"].as_str()) {
@@ -210,6 +215,7 @@ impl App {
         self.warned = false;
         self.syncing = false;
         (self.look_at, self.looking, self.cast_seen) = (0, false, Default::default());
+        (self.told, self.telling, self.quick_until) = (None, false, 0);
         self.sync();
     }
     fn save_settings(&self) {
@@ -301,6 +307,7 @@ impl App {
         let now = now();
         if self.sync_at.is_some_and(|at| at <= now) { self.sync(); }
         if self.look_at <= now && !self.looking && self.can_look() { self.look_for_cast(); }
+        self.tell_phone();
         if let Some(p) = &mut self.play {
             if p.hint_until > 0 && p.hint_until < now { p.hint_until = 0; }
             let idle = p.bar != Bar::Off && p.bar_until <= now;
@@ -659,10 +666,11 @@ impl App {
         self.run(move || cast::look(&mut session.lock().unwrap(), seen), move |app, result| {
             if app.store.user != user { return; }
             app.looking = false;
-            app.look_at = now() + cast::LOOK_EVERY;
+            app.look_at = now() + if app.play.is_some() && now() < app.quick_until { cast::QUICK } else { cast::LOOK_EVERY };
             // Senza rete si riprova al prossimo giro; se l'accesso è scaduto se ne accorge la sincronizzazione.
-            let Ok((seen, start)) = result else { return };
+            let Ok((seen, start, order)) = result else { return };
             app.cast_seen = seen;
+            if let Some(o) = order.filter(|o| o["to"] == app.me.as_str()) { app.order(&o); }
             if let Some(x) = start.filter(|_| app.can_look()) { app.play_from_phone(x); }
         });
     }
@@ -671,6 +679,68 @@ impl App {
         self.source = 0; // l'unica fonte che parte dal minuto giusto
         self.send(json!({ "do": "keys", "app": false }));
         self.start_play(x.title, x.s, x.e, Some(x.t));
+        self.quick_until = now() + cast::QUICK_FOR;
+    }
+    /// Un comando del telefono (js/tv-control.js).
+    fn order(&mut self, o: &Value) {
+        self.got = number(&o["at"]);
+        let Some(p) = &self.play else { return };
+        self.quick_until = now() + cast::QUICK_FOR;
+        let (what, to, paused) = (tmdb::str_of(o, &["do"]), number(&o["t"]), p.paused);
+        match what {
+            "next" => { if matches!(p.next, Some(Some(_))) { self.play_next() } return }
+            "stop" => { self.stop(); return }
+            _ if self.source != 0 => return,
+            _ => {}
+        }
+        if p.countdown.is_some() { self.stay(); }
+        // Le frecce del player valgono solo se il suo menu è chiuso.
+        if self.play.as_ref().is_some_and(|p| matches!(p.bar, Bar::Menu | Bar::List)) { self.rest(); }
+        match what {
+            "seek" => self.seek(to),
+            "pause" | "play" if (what == "pause") != paused => {
+                self.press(&["ok"]);
+                if let Some(p) = &mut self.play {
+                    p.paused = !paused; // finché non lo dice il player
+                    if (to as f64 - p.t).abs() > 8.0 { self.seek(to); }
+                }
+            }
+            _ => {}
+        }
+        self.show(Bar::Time);
+    }
+    /// Vicino si va con le frecce, lontano si riapre il player dal minuto giusto.
+    fn seek(&mut self, to: i64) {
+        let Some(p) = &mut self.play else { return };
+        let steps = ((to as f64 - p.t) / 5.0).round() as i64;
+        if steps.abs() <= 12 || p.paused && steps.abs() <= 60 {
+            p.t = (p.t + steps as f64 * 5.0).max(0.0);
+            let keys = vec![if steps < 0 { "left" } else { "right" }; steps.unsigned_abs() as usize];
+            if !keys.is_empty() { self.press(&keys); }
+            return;
+        }
+        p.t = to as f64;
+        p.armed = true;
+        let (title, s, e) = (p.title.clone(), p.s, p.e);
+        self.store_play();
+        self.start_play(title, s, e, Some(to));
+    }
+    /// Racconta al telefono cosa si sta guardando. Fermo o fuori dallo schermo: niente.
+    fn tell_phone(&mut self) {
+        if self.telling || self.store.user.is_empty() { return; }
+        let state = self.play.as_ref().filter(|_| !self.asleep).map(|p| json!({
+            "by": self.me, "at": now(), "got": self.got, "type": if p.title.tv { "tv" } else { "movie" }, "id": p.title.id, "s": p.s, "e": p.e,
+            "name": p.name, "t": p.t as i64, "d": p.d as i64, "paused": p.paused, "ours": self.source == 0, "next": matches!(p.next, Some(Some(_))),
+        }));
+        if !cast::must_tell(self.told.as_ref(), state.as_ref()) { return; }
+        self.telling = true;
+        let (session, user, me) = (self.session.clone(), self.store.user.clone(), self.me.clone());
+        let sent = state.clone();
+        self.run(move || cast::tell(&mut session.lock().unwrap(), &me, sent.as_ref()), move |app, result| {
+            if app.store.user != user { return; }
+            app.telling = false;
+            if result.is_ok() { app.told = state; }
+        });
     }
 
     // ── Player ──
@@ -941,6 +1011,25 @@ mod tests {
         assert_eq!(a.store.video(true, 7, 1, 2).t, 300.0);
         assert!(a.play.as_ref().is_some_and(|p| p.title.id == 9 && p.start_at == 597 && !p.armed));
         assert!(screen.try_iter().any(|c| c.contains("movie/9?") && c.contains("startAt=597")));
+    }
+    #[test]
+    fn the_phone_drives_the_player() {
+        let (mut a, screen, _r) = app("orders");
+        playing(&mut a, next(), 0);
+        a.on_player("time", Some(300.0), 2700.0);
+        let sent = || screen.try_iter().collect::<String>();
+        sent();
+        a.order(&json!({ "at": 1, "do": "pause", "t": 301 }));
+        assert!(sent().contains("[\"ok\"]") && a.play.as_ref().unwrap().paused && a.got == 1);
+        a.order(&json!({ "at": 2, "do": "pause", "t": 301 })); // già in pausa
+        assert!(!sent().contains("press"));
+        a.order(&json!({ "at": 3, "do": "play", "t": 301 }));
+        a.order(&json!({ "at": 4, "do": "seek", "t": 310 }));
+        assert!(sent().contains("[\"right\",\"right\"]"));
+        a.order(&json!({ "at": 5, "do": "seek", "t": 1500 }));
+        assert!(sent().contains("startAt=1500") && a.store.video(true, 7, 1, 2).t == 1500.0);
+        a.order(&json!({ "at": 6, "do": "stop" }));
+        assert!(a.play.is_none());
     }
     #[test]
     fn the_remote_drives_the_player_through_our_bar() {

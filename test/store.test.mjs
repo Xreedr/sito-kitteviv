@@ -255,3 +255,24 @@ test('a request alone does not hide lists still on the device',async()=>{
   await S.syncLists();
   assert.equal(S.getLists().length,1);
 });
+
+test('the phone follows the TV without asking all the time',()=>{
+  const now=1e12, tv={at:now-20000,t:100,d:2700,paused:false};
+  assert.equal(K.isPlaying(null,now,true,now),false);
+  assert.equal(K.isPlaying(tv,now,false,now),true);
+  assert.equal(K.isPlaying({...tv,at:now-3600e3},now,false,now),false);     // TV spenta da un'ora
+  assert.equal(K.isPlaying({...tv,at:now-3600e3},now-5000,true,now),true);  // orologio sbagliato, ma l'abbiamo vista scrivere
+  assert.equal(K.isPlaying(tv,now-80000,true,now),false);                   // tace da troppo
+  assert.equal(K.minuteOf(tv,now,false,now),120);
+  assert.equal(K.minuteOf(tv,now-3000,true,now),103);
+  assert.equal(K.minuteOf({...tv,paused:true},now-3000,true,now),100);
+});
+
+test('the TV writes only what the phone cannot guess',()=>{
+  const told={at:0,t:100,paused:false,got:0};
+  assert.equal(K.mustTell(null,told),true);
+  assert.equal(K.mustTell(told,{...told,at:10000,t:110}),false);
+  assert.equal(K.mustTell(told,{...told,at:10000,t:200}),true);
+  assert.equal(K.mustTell(told,{...told,at:1000,t:101,paused:true}),true);
+  assert.equal(K.mustTell(told,{...told,at:31000,t:131}),true);
+});

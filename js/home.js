@@ -17,6 +17,7 @@ import {
 import { isTV, setTV } from './remote.js';
 import './keyboard.js';
 import { castButton, listenForCast } from './cast.js';
+import './tv-control.js';
 
 requireSession();
 
@@ -715,7 +716,7 @@ async function openTitle(type, id) {
       h('.actions', {},
         button(label, { look: 'main', iconName: 'play', href: watchUrl(type, id, v.s, v.e) }),
         isTV() && forTV(v),
-        castButton(() => { const now = playTarget(type, id); return { type, id, s: now.s, e: now.e }; }, drawTop),
+        castButton(() => { const now = playTarget(type, id); return { type, id, s: now.s, e: now.e, d: (d.runtime || 0) * 60, name: tv ? `${name}, ${t('ep_short', now)}` : name }; }, drawTop),
         button(t('add_to_list'), { iconName: 'plus', onclick: e => openPicker(e.currentTarget, title) }),
         trailer && button(t('trailer'), { iconName: 'film', onclick: () => playTrailer(media, trailer) }),
         button(t(tv ? 'similar_shows' : 'similar_movies'), { iconName: 'grid', 'aria-haspopup': 'dialog', onclick: () => openSimilar(title) })),

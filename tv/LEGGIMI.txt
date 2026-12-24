@@ -25,3 +25,4 @@ Con le fonti VidSrc e SmashyStream, che non capiscono i tasti, le frecce muovono
 
 Guarda sulla TV: con l'app aperta, premi "Guarda sulla TV" sul sito dal telefono con lo stesso utente.
 L'app controlla ogni 5 secondi e fa partire il video dal minuto giusto.
+Poi il telefono fa da telecomando: pausa, minuto, 10 secondi, prossimo episodio e stop.

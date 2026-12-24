@@ -136,6 +136,11 @@ const TEXT = {
   cast_none: ['Nessuna TV ha risposto. Apri Kitteviv sulla TV con lo stesso utente entro 2 minuti: il video parte da solo.', 'No TV answered. Open Kitteviv on the TV with the same user within 2 minutes and the video starts by itself.', 'Aucune TV n’a répondu. Ouvrez Kitteviv sur la TV avec le même utilisateur dans les 2 minutes : la vidéo démarre toute seule.', 'Ninguna TV ha respondido. Abre Kitteviv en la TV con el mismo usuario antes de 2 minutos: el vídeo empieza solo.', 'Kein TV hat geantwortet. Öffne Kitteviv innerhalb von 2 Minuten mit demselben Benutzer auf dem TV: Das Video startet von selbst.'],
   cast_error: ['Non riesco a contattare la TV. Controlla la connessione e riprova.', 'Can’t reach the TV. Check your connection and try again.', 'Impossible de joindre la TV. Vérifiez la connexion et réessayez.', 'No se puede contactar con la TV. Comprueba la conexión e inténtalo de nuevo.', 'Der TV ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.'],
   on_tv: ['Stai guardando sulla TV', 'Playing on the TV', 'Lecture sur la TV', 'Viendo en la TV', 'Läuft auf dem TV'],
+  tv_controls: ['Comandi della TV', 'TV controls', 'Commandes de la TV', 'Controles de la TV', 'TV-Steuerung'],
+  tv_stop: ['Ferma la TV', 'Stop the TV', 'Arrêter la TV', 'Detener la TV', 'TV stoppen'],
+  tv_minute: ['Minuto del video', 'Video position', 'Position de la vidéo', 'Minuto del vídeo', 'Position im Video'],
+  back_10: ['Indietro di 10 secondi', 'Back 10 seconds', 'Reculer de 10 secondes', 'Retroceder 10 segundos', '10 Sekunden zurück'],
+  forward_10: ['Avanti di 10 secondi', 'Forward 10 seconds', 'Avancer de 10 secondes', 'Avanzar 10 segundos', '10 Sekunden vor'],
   resume_here: ['Riprendi qui', 'Resume here', 'Reprendre ici', 'Seguir aquí', 'Hier fortsetzen'],
 
   // Vista TV: tastiera e comandi del video. Li usa anche l'app

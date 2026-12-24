@@ -36,6 +36,7 @@ function svg(viewBox, d, className, filled) {
 
 const FILLED = {
   play: 'M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z',
+  pause: 'M7 4h3.5v16H7zM13.5 4H17v16h-3.5z', stop: 'M6 6h12v12H6z',
   next: 'M5 5v14a1 1 0 0 0 1.5.84L17 13.2V20h3V4h-3v6.8L6.5 4.16A1 1 0 0 0 5 5z',
 };
 const LINES = {

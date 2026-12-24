@@ -9,6 +9,7 @@ import { h, icon, brand, tail, setTail, clock, timeLeft, button, message, episod
 import { isTV, keyName } from './remote.js';
 import { playerBar } from './player-bar.js';
 import { castButton, listenForCast } from './cast.js';
+import { takeBack } from './tv-control.js';
 
 requireSession();
 
@@ -35,7 +36,7 @@ const id = params.get('id') || '';
 if (!/^\d+$/.test(id)) location.replace('home.html');
 if (params.get('t')) history.replaceState(null, '', location.pathname + location.search.replace(/&t=0\b/, ''));
 
-let restart = params.get('t') === '0'; // "Ricomincia da capo" dalla scheda del titolo: vale una volta sola
+let from = params.get('t') === '0' ? 0 : undefined; // "Ricomincia da capo" dalla scheda del titolo: vale una volta sola
 let s, e;                 // episodio in corso
 let source = 0;
 let audio = 'it';         // lingua chiesta a VixSrc
@@ -172,7 +173,7 @@ function pausePlayer() {
   drawProgress();
 }
 
-const bar = isTV() ? playerBar(screen, {
+const player = {
   state: () => ({ t: 0, d: 0, ...play, ours: source === 0, next: Boolean(next), audio, name: [titleName(), type === 'tv' && t('ep_short', { s, e })].filter(Boolean).join(', ') }),
   toggle: () => { if (play.paused) startPlayer(play.d && play.t >= play.d ? 0 : play.t); else pausePlayer(); },
   seek: at => {
@@ -183,7 +184,8 @@ const bar = isTV() ? playerBar(screen, {
   audio: () => { audio = audio === 'it' ? 'en' : 'it'; if (!play.paused) startPlayer(play.t); },
   stay: stopCountdown,
   give: () => frame.focus(),
-}) : null;
+};
+const bar = isTV() ? playerBar(screen, player) : null;
 if (bar) {
   screen.tabIndex = 0;
   screen.setAttribute('role', 'button');
@@ -203,7 +205,39 @@ function movedToTV() {
   play.armed = false;
   oldWindow = frame && frame.contentWindow;
   holder.replaceChildren(h('.on-tv', {}, h('p', {}, t('on_tv')),
-    button(t('resume_here'), { look: 'main', iconName: 'play', onclick: () => { sync().then(openEpisode); } })));
+    button(t('resume_here'), { look: 'main', iconName: 'play', onclick: resumeHere })));
+}
+
+function resumeHere() {
+  const was = takeBack();
+  sync().then(() => {
+    if (was && was.type === type && Number(was.id) === Number(id)) {
+      from = was.t;
+      if (type === 'tv' && (was.s !== s || was.e !== e)) history.replaceState(null, '', watchUrl(type, id, was.s, was.e));
+    }
+    openEpisode();
+  });
+}
+
+// I comandi che arrivano dal telefono.
+function fromPhone(order) {
+  if (!play) return;
+  if (order.do === 'next' && next) goTo(next.s, next.e);
+  else if (order.do === 'stop') {
+    if (!play.paused) pausePlayer(); // il video si ferma subito, poi si salva e si esce
+    const leave = () => { location.href = 'home.html'; };
+    Promise.race([sync(), new Promise(done => setTimeout(done, 1500))]).then(leave, leave);
+  }
+  else if (source !== 0) return;
+  else if (order.do === 'seek') { stopCountdown(); player.seek(Number(order.t) || 0); }
+  else if (order.do === (play.paused ? 'play' : 'pause')) {
+    // Il minuto del telefono conta solo se si è anche spostato: di qualche secondo sbaglia sempre.
+    const moved = Math.abs(order.t - play.t) > 8;
+    stopCountdown();
+    if (moved && play.paused) play.t = order.t;
+    player.toggle();
+    if (moved && play.paused) player.seek(order.t);
+  }
 }
 
 // ── Riga dei progressi ──
@@ -241,7 +275,7 @@ function drawInfo() {
     type === 'tv' && h('p.info-ep', {}, t('ep_long', { s, e }) + epName),
     h('.actions', {},
       next && button(t('next_episode'), { look: 'main', iconName: 'next', href: watchUrl(type, id, next.s, next.e), onclick: ev => inPlace(ev, next.s, next.e) }),
-      castButton(() => { store(); return { type, id, s, e }; }, taken => { if (taken) movedToTV(); drawInfo(); }),
+      castButton(() => { store(); return { type, id, s, e, d: play.d, name: player.state().name }; }, taken => { if (taken) movedToTV(); drawInfo(); }),
       button(t('restart'), { iconName: 'restart', onclick: () => { store(); remember(); startPlayer(0); } }),
       button(t(video.seen ? 'mark_unseen' : 'mark_seen'), { iconName: video.seen ? 'close' : 'check', onclick: () => { setSeen(type, id, s, e, !video.seen); drawInfo(); drawEpisodes(); } }),
       button(t('details'), { iconName: 'down', href: `home.html#titolo/${type}/${id}` })),
@@ -328,8 +362,8 @@ async function openEpisode() {
   if (bar) bar.reset();
   shownSeason = s;
   episode = null; next = undefined; line = null;
-  startPlayer(restart ? 0 : undefined);
-  restart = false;
+  startPlayer(from);
+  from = undefined;
   drawInfo();
   if (bar) bar.enter();
   await loadInfo();
@@ -368,4 +402,4 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 // Si aspetta un attimo il cloud: il punto più recente può venire da un altro dispositivo.
 Promise.race([sync(), new Promise(done => setTimeout(done, 1500))]).then(openEpisode, openEpisode);
-listenForCast();
+listenForCast({ state: () => { if (!play) return null; const { t: at, d, paused, ours, next: more, name } = player.state(); return { type, id: Number(id), s: s || 0, e: e || 0, name, t: at, d, paused, ours, next: more }; }, order: fromPhone });
