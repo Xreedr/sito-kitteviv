@@ -1,9 +1,10 @@
 // Telecomando della TV: le frecce spostano la selezione, OK apre, Indietro chiude.
 // Funziona anche con la tastiera del computer, quando qualcosa è già selezionato con Tab.
+import './numpad.js';
 
 // ── Vista TV ──
 // Si riconosce dal nome del browser. Dove il browser non lo dice si accende dal profilo, o con ?tv=1.
-const TV_NAMES = /SMART-?TV|\bLGE\b|LG Browser|Tizen.*TV|Web0S|webOS|NetCast|HbbTV|VIDAA|BRAVIA|Viera|GoogleTV|Android TV|CrKey|\bAFT\w+|\bTV\b/i;
+const TV_NAMES = /SMART-?TV|\bLGE\b|LG Browser|Tizen.*TV|Web0S|webOS|NetCast|HbbTV|VIDAA|BRAVIA|Viera|NETTV|TitanOS|GoogleTV|Android TV|CrKey|\bAFT\w+|\bTV\b/i;
 const asked = new URLSearchParams(location.search).get('tv');
 const remembered = {
   get() { try { return localStorage.getItem('ms_tv'); } catch { return null; } },

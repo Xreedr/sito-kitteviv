@@ -39,6 +39,7 @@ const TEXT = {
   language: ['Lingua', 'Language', 'Langue', 'Idioma', 'Sprache'],
   tv_view: ['Attiva vista TV', 'Turn on TV view', 'Activer la vue TV', 'Activar vista de TV', 'TV-Ansicht einschalten'],
   tv_view_off: ['Disattiva vista TV', 'Turn off TV view', 'Désactiver la vue TV', 'Desactivar vista de TV', 'TV-Ansicht ausschalten'],
+  numpad_hint: ['Premi il tasto 123 del telecomando, poi usa frecce e OK come sempre', 'Press the 123 button on the remote, then use arrows and OK as usual', 'Appuie sur la touche 123 de la télécommande, puis utilise les flèches et OK comme d’habitude', 'Pulsa la tecla 123 del mando y usa las flechas y OK como siempre', 'Drücke die Taste 123 auf der Fernbedienung und nutze dann Pfeile und OK wie gewohnt'],
   open_player: ['Apri il video a schermo intero', 'Open the video full screen', 'Ouvrir la vidéo en plein écran', 'Abrir el vídeo a pantalla completa', 'Video im Vollbild öffnen'],
   logout: ['Esci', 'Sign out', 'Se déconnecter', 'Cerrar sesión', 'Abmelden'],
   back: ['Indietro', 'Back', 'Retour', 'Volver', 'Zurück'],

@@ -15,7 +15,7 @@
 <body>
   <!-- Mostra cosa manda il telecomando della TV. Scritta per funzionare su qualunque browser, anche vecchissimo. Non salva e non invia niente. -->
   <h1>Prova telecomando</h1>
-  <p>Premi freccia su, giù, sinistra, destra, OK. Poi clicca un punto della pagina, ripremi le frecce e fai una foto.</p>
+  <p>Premi freccia su, giù, sinistra, destra, OK. Se non succede niente, premi il tasto 123 e riprova. Poi clicca un punto della pagina, ripremi le frecce e fai una foto.</p>
   <p id="browser"></p>
   <div id="tasti">Nessun tasto ricevuto</div>
   <script>
@@ -28,6 +28,12 @@
     }
     addEventListener('keydown', function (e) { show('tasto "' + e.key + '" numero ' + e.keyCode); if (e.keyCode >= 37 && e.keyCode <= 40) e.preventDefault(); }, true);
     addEventListener('mousedown', function () { show('clic del puntatore'); }, true);
+    // Dove le frecce muovono il puntatore, di quanto lo spostano.
+    var px, py;
+    addEventListener('mousemove', function (e) {
+      if (px !== undefined && (e.clientX !== px || e.clientY !== py)) show('puntatore ' + (e.clientX - px) + ', ' + (e.clientY - py) + ' (a ' + e.clientX + ', ' + e.clientY + ')');
+      px = e.clientX; py = e.clientY;
+    }, true);
     addEventListener('wheel', function () { if (!/^\d+\. rotella/.test(rows[0] || '')) show('rotella'); }, true);
     addEventListener('scroll', function () { show('la pagina è scorsa da sola'); });
   </script>
