@@ -12,7 +12,7 @@ pub const QUICK_FOR: i64 = 600_000;
 /// L'ultima richiesta vista e quando si è guardato.
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
 pub struct Seen { pub last: i64, pub at: i64, pub order: i64 }
-pub struct Start { pub title: Title, pub s: i64, pub e: i64, pub t: i64 }
+pub struct Start { pub title: Title, pub s: i64, pub e: i64, pub t: i64, pub source: usize }
 
 fn read(doc: Option<&Value>) -> Value { field(doc, "cast") }
 fn field(doc: Option<&Value>, name: &str) -> Value {
@@ -50,7 +50,7 @@ pub fn look(session: &mut Session, seen: Seen) -> Result<(Seen, Option<Start>, O
         Some(new)
     })?;
     let (s, e) = if is_tv { (number(&cast["s"]).max(1), number(&cast["e"]).max(1)) } else { (0, 0) };
-    Ok((looked, mine.then(|| Start { title: tmdb::title(&info, Some(is_tv)), s, e, t: number(&cast["t"]) }), None))
+    Ok((looked, mine.then(|| Start { title: tmdb::title(&info, Some(is_tv)), s, e, t: number(&cast["t"]), source: number(&cast["source"]).clamp(0, 2) as usize }), None))
 }
 
 /// Si scrive solo quando cambia qualcosa che il telefono non può calcolare da sé, e ogni tanto per dire che la TV è accesa.

@@ -676,7 +676,7 @@ impl App {
     }
     fn play_from_phone(&mut self, x: cast::Start) {
         self.store_play();
-        self.source = 0; // l'unica fonte che parte dal minuto giusto
+        self.source = x.source;
         self.send(json!({ "do": "keys", "app": false }));
         self.start_play(x.title, x.s, x.e, Some(x.t));
         self.quick_until = now() + cast::QUICK_FOR;
@@ -1007,10 +1007,12 @@ mod tests {
         playing(&mut a, next(), 0);
         a.on_player("pause", Some(300.0), 2700.0);
         a.source = 2;
-        a.play_from_phone(cast::Start { title: Title { id: 9, name: "Film".into(), ..Default::default() }, s: 0, e: 0, t: 597 });
+        a.play_from_phone(cast::Start { title: Title { id: 9, name: "Film".into(), ..Default::default() }, s: 0, e: 0, t: 597, source: 0 });
         assert_eq!(a.store.video(true, 7, 1, 2).t, 300.0);
         assert!(a.play.as_ref().is_some_and(|p| p.title.id == 9 && p.start_at == 597 && !p.armed));
         assert!(screen.try_iter().any(|c| c.contains("movie/9?") && c.contains("startAt=597")));
+        a.play_from_phone(cast::Start { title: Title { id: 9, ..Default::default() }, s: 0, e: 0, t: 0, source: 2 });
+        assert!(screen.try_iter().any(|c| c.contains("smashystream") && c.contains("\"keys\":false")));
     }
     #[test]
     fn the_phone_drives_the_player() {

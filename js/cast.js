@@ -1,7 +1,7 @@
 // "Guarda sulla TV": il telefono lascia scritto nel cloud cosa far partire e Kitteviv aperto sulla TV lo prende.
 // Il video sta nel player di un altro sito, quindi il normale tasto Chromecast non può mandarlo.
 //
-// playlists.cast = { type, id, s, e, t, at, done }   t: secondo da cui partire, done: una TV l'ha preso
+// playlists.cast = { type, id, s, e, t, source, at, done }   t: secondo da cui partire, source: quale fonte (0 è VixSrc), done: una TV l'ha preso
 // Mentre guardi, il telefono fa da telecomando (js/tv-control.js):
 // playlists.tv    = { by, at, got, type, id, s, e, name, t, d, paused, ours, next }   lo scrive la TV. by: quale TV, got: ultimo comando eseguito
 // playlists.press = { at, to, do, t }   lo scrive il telefono. do: play, pause, seek, next, stop
@@ -23,10 +23,10 @@ const pause = ms => new Promise(done => setTimeout(done, ms));
 // ── Dal telefono ──
 
 // true se una TV l'ha preso. Se non risponde nessuna, la richiesta resta valida per due minuti.
-export async function sendToTV({ type, id, s, e }) {
+export async function sendToTV({ type, id, s, e, source = 0 }) {
   await sync(); // la TV deve trovare anche il punto a cui sei
   const user = currentUser(), at = Date.now();
-  const cast = { type, id: Number(id), at, t: getVideo(type, id, s, e).resumeAt, ...(type === 'tv' && { s, e }) };
+  const cast = { type, id: Number(id), at, source, t: getVideo(type, id, s, e).resumeAt, ...(type === 'tv' && { s, e }) };
   await update('playlists', user, doc => ({ at: 0, ...doc, cast: JSON.stringify(cast) }));
   for (let i = 0; i < ANSWERS; i++) {
     await pause(ANSWER_EVERY);
@@ -64,7 +64,7 @@ export function castButton(what, after) {
         taken = await sendToTV(title);
         if (taken) {
           const video = getVideo(title.type, title.id, title.s, title.e);
-          dispatchEvent(new CustomEvent(CASTED, { detail: { ...title, by: '', at: Date.now(), name, t: video.resumeAt, d: video.d || d, paused: false, ours: true, next: false } }));
+          dispatchEvent(new CustomEvent(CASTED, { detail: { ...title, by: '', at: Date.now(), name, t: video.resumeAt, d: video.d || d, paused: false, ours: !title.source, next: false } }));
         }
         toast(t(taken ? 'cast_started' : 'cast_none'));
       } catch (error) { toast(t('cast_error')); }
@@ -146,7 +146,7 @@ export async function listenForCast(player) {
         }
         if (isForTV(cast, last, lookedAt, now) && await takeCast(cast)) {
           await sync();
-          location.href = watchUrl(cast.type === 'tv' ? 'tv' : 'movie', Number(cast.id), Number(cast.s), Number(cast.e));
+          location.href = watchUrl(cast.type === 'tv' ? 'tv' : 'movie', Number(cast.id), Number(cast.s), Number(cast.e)) + (cast.source ? `&source=${Number(cast.source)}` : '');
           return;
         }
         last = cast ? cast.at : 0;

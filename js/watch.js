@@ -38,7 +38,7 @@ if (params.get('t')) history.replaceState(null, '', location.pathname + location
 
 let from = params.get('t') === '0' ? 0 : undefined; // "Ricomincia da capo" dalla scheda del titolo: vale una volta sola
 let s, e;                 // episodio in corso
-let source = 0;
+let source = SOURCES[params.get('source')] ? Number(params.get('source')) : 0; // la sceglie anche chi manda il video dal telefono
 let audio = 'it';         // lingua chiesta a VixSrc
 let details = null;       // scheda TMDB del titolo
 let episode = null;       // scheda TMDB dell'episodio
@@ -275,7 +275,7 @@ function drawInfo() {
     type === 'tv' && h('p.info-ep', {}, t('ep_long', { s, e }) + epName),
     h('.actions', {},
       next && button(t('next_episode'), { look: 'main', iconName: 'next', href: watchUrl(type, id, next.s, next.e), onclick: ev => inPlace(ev, next.s, next.e) }),
-      castButton(() => { store(); return { type, id, s, e, d: play.d, name: player.state().name }; }, taken => { if (taken) movedToTV(); drawInfo(); }),
+      castButton(() => { store(); return { type, id, s, e, source, d: play.d, name: player.state().name }; }, taken => { if (taken) movedToTV(); drawInfo(); }),
       button(t('restart'), { iconName: 'restart', onclick: () => { store(); remember(); startPlayer(0); } }),
       button(t(video.seen ? 'mark_unseen' : 'mark_seen'), { iconName: video.seen ? 'close' : 'check', onclick: () => { setSeen(type, id, s, e, !video.seen); drawInfo(); drawEpisodes(); } }),
       button(t('details'), { iconName: 'down', href: `home.html#titolo/${type}/${id}` })),
