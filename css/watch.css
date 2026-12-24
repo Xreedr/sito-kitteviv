@@ -15,6 +15,9 @@ body { background: var(--notte-fondo); }
 .cinema { overflow: hidden; }
 .cinema .screen { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; width: 100%; height: 100%; max-height: none; margin: 0; border-radius: 0; }
 .cinema .screen:focus-visible { outline: none; }
+/* Terza fonte: i pulsanti del player finiscono fuori dallo schermo */
+.cinema .screen.calm iframe { top: -150px; bottom: auto; height: calc(100% + 300px); }
+.veil { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; }
 .player-bar { position: absolute; right: 0; bottom: 0; left: 0; z-index: 2; background: var(--notte); }
 .bar-line { height: .5rem; background: var(--superficie-chiara); }
 .bar-line span { display: block; height: 100%; background: var(--gatto); }

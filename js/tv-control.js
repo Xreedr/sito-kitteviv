@@ -63,7 +63,9 @@ function draw() {
   bar.classList.toggle('tv-wide', wide);
   parts.more.hidden = !wide;
   parts.small.hidden = wide || !tv.ours;
-  parts.big.hidden = parts.time.hidden = !tv.ours;
+  parts.big.hidden = !tv.ours;
+  parts.time.hidden = !tv.ours && !tv.d; // con certe fonti il minuto si vede ma non si cambia
+  parts.slider.disabled = !tv.ours;
   parts.jumps.forEach(x => { x.hidden = !tv.ours; });
   parts.next.hidden = !tv.next;
   parts.open.setAttribute('aria-expanded', String(wide));

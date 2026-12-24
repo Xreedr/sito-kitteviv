@@ -116,6 +116,7 @@ public class MainActivity extends Activity {
                 case "stop": stop(); break;
                 case "press": org.json.JSONArray keys = c.getJSONArray("keys"); for (int i = 0; i < keys.length(); i++) press(code(keys.getString(i))); break;
                 case "menu": menu(); break;
+                case "hover": hover(); break;
                 case "rest": rest(); break;
                 case "keys": appKeys = c.getBoolean("app"); if (appKeys) { leaveFull(); pointer.setVisibility(View.GONE); } break;
                 case "exit": finish(); break;
@@ -254,8 +255,16 @@ public class MainActivity extends Activity {
     private void press(int code) {
         if (player == null) return;
         // Il primo Tab entra nel player: senza, i tasti resterebbero nella nostra pagina.
-        if (!inside) { inside = true; queue((p, done) -> { key(p, KeyEvent.KEYCODE_TAB); untilInside(p, 40, done); }); }
+        // Nelle altre fonti Tab sceglierebbe un loro pulsante: lì si entra e basta.
+        if (!inside) {
+            inside = true;
+            queue((p, done) -> {
+                if (byKeys) key(p, KeyEvent.KEYCODE_TAB); else p.evaluateJavascript("document.querySelector('iframe').focus()", null);
+                untilInside(p, 40, done);
+            });
+        }
         queue((p, done) -> { key(p, code); done.run(); });
+        if (!byKeys) hover();
     }
     private void untilInside(WebView p, int tries, Runnable done) {
         main.postDelayed(() -> {
@@ -326,6 +335,20 @@ public class MainActivity extends Activity {
             main.postDelayed(() -> touch(target, now, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP), 60);
         }
         return true;
+    }
+    /** Un mouse che passa sul video: il player della terza fonte nasconde i suoi pulsanti solo dopo averlo visto. */
+    private void hover() {
+        for (int i = 0; i < 2; i++) {
+            int shift = dp(20) * i;
+            main.postDelayed(() -> {
+                if (player == null || pointer.getVisibility() == View.VISIBLE) return;
+                long now = SystemClock.uptimeMillis();
+                MotionEvent e = MotionEvent.obtain(now, now, MotionEvent.ACTION_HOVER_MOVE, root.getWidth() / 2f + shift, root.getHeight() / 3f, 0);
+                e.setSource(android.view.InputDevice.SOURCE_MOUSE);
+                player.dispatchGenericMotionEvent(e);
+                e.recycle();
+            }, 300 + 200 * i);
+        }
     }
     private void touch(View target, long down, long now, int action) {
         if (target != player && target != full) return; // chiuso nel frattempo

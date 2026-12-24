@@ -16,7 +16,7 @@ requireSession();
 const PLAYER = 'https://vixsrc.to';
 const PLAYER_ORIGIN = new URL(PLAYER).origin;
 
-// Solo la prima fonte accetta un punto di partenza e comunica a che minuto sei.
+// Solo la prima fonte accetta un punto di partenza. La terza dice a che minuto è, ma non prende comandi (anyembed.xyz/embed-guide).
 const SOURCES = [
   (type, id, s, e, startAt) => {
     const url = new URL(PLAYER + (type === 'movie' ? `/movie/${id}` : `/tv/${id}/${s}/${e}`));
@@ -70,6 +70,7 @@ function startPlayer(from) {
   };
   oldWindow = frame && frame.contentWindow;
   stopCountdown();
+  wake(false);
   const loading = h('.loading', {}, tail(0.12), h('p', {}, t('player_loading')));
   frame = h('iframe', { title: titleName() || 'Video', allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowfullscreen: true, src: SOURCES[source](type, id, s, e, startAt) });
   const ready = () => loading.remove();
@@ -77,6 +78,37 @@ function startPlayer(from) {
   setTimeout(ready, 8000);
   holder.replaceChildren(frame, loading);
   drawProgress();
+}
+
+const THIRD = 2, THIRD_ORIGIN = 'https://anyembed.xyz';
+addEventListener('message', ev => {
+  if (source !== THIRD || ev.origin !== THIRD_ORIGIN || !ev.source || ev.source === oldWindow || !ev.data || ev.data.type !== 'PLAYER_EVENT') return;
+  const { currentTime, duration, paused } = ev.data.data || {};
+  if (!(duration > 0)) return;
+  // Il minuto serve al telefono. Non si salva: qui si riparte sempre dall'inizio e coprirebbe quello di VixSrc.
+  play.heard = { t: currentTime || 0, d: duration };
+  play.paused = Boolean(paused);
+  if (play.paused || !currentTime) wake(false);
+  else if (!calmTimer && !screen.classList.contains('calm')) calmTimer = setTimeout(calm, 5000);
+});
+
+// Sulla TV la terza fonte tiene i suoi pulsanti sopra il video finché non si muove un puntatore, e spesso non c'è.
+// Il riquadro diventa più alto dello schermo: il video resta al centro e i pulsanti finiscono fuori.
+// Un velo trasparente si accorge del puntatore e li fa tornare.
+let calmTimer = null;
+const veil = h('.veil', { onmousemove: () => wake(true), onclick: () => wake(true) });
+function calm() {
+  calmTimer = null;
+  if (!bar || !bar.isOpen() || source !== THIRD || play.paused) return;
+  screen.classList.add('calm');
+  screen.append(veil);
+  screen.focus(); // i tasti tornano a noi, Indietro compreso
+}
+function wake(again) {
+  clearTimeout(calmTimer);
+  calmTimer = again ? setTimeout(calm, 8000) : null;
+  screen.classList.remove('calm');
+  veil.remove();
 }
 
 addEventListener('message', ev => {
@@ -174,7 +206,7 @@ function pausePlayer() {
 }
 
 const player = {
-  state: () => ({ t: 0, d: 0, ...play, ours: source === 0, next: Boolean(next), audio, name: [titleName(), type === 'tv' && t('ep_short', { s, e })].filter(Boolean).join(', ') }),
+  state: () => ({ t: 0, d: 0, ...play, ...(source && ((play || {}).heard || { t: 0, d: 0 })), ours: source === 0, next: Boolean(next), audio, name: [titleName(), type === 'tv' && t('ep_short', { s, e })].filter(Boolean).join(', ') }),
   toggle: () => { if (play.paused) startPlayer(play.d && play.t >= play.d ? 0 : play.t); else pausePlayer(); },
   seek: at => {
     if (play.paused) { play.t = at; play.armed = true; store(); drawProgress(); }
@@ -183,7 +215,7 @@ const player = {
   next: () => goTo(next.s, next.e),
   audio: () => { audio = audio === 'it' ? 'en' : 'it'; if (!play.paused) startPlayer(play.t); },
   stay: stopCountdown,
-  give: () => frame.focus(),
+  give: () => { wake(true); frame.focus(); },
 };
 const bar = isTV() ? playerBar(screen, player) : null;
 if (bar) {
@@ -212,7 +244,7 @@ function resumeHere() {
   const was = takeBack();
   sync().then(() => {
     if (was && was.type === type && Number(was.id) === Number(id)) {
-      from = was.t;
+      if (was.d) from = was.t; // senza minuto si riprende da quello salvato
       if (type === 'tv' && (was.s !== s || was.e !== e)) history.replaceState(null, '', watchUrl(type, id, was.s, was.e));
     }
     openEpisode();

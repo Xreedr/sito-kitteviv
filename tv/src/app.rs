@@ -147,6 +147,8 @@ pub const ON: &[&str] = &["right", "right"];
 const PLAYER: &str = include_str!("../../js/watch.js");
 pub const VIDSRC: &str = "https://vidsrc.to/embed/";
 pub const SMASHY: &str = "https://embed.smashystream.com/playere.php?tmdb=";
+/// La pagina a cui porta SMASHY: dice il minuto e capisce i tasti (spazio, frecce da 10 secondi).
+const THIRD: &str = "https://anyembed.xyz";
 
 /// Solo la prima fonte accetta un punto di partenza e comunica a che minuto sei.
 pub fn source_url(source: usize, tv: bool, id: u64, s: i64, e: i64, start_at: i64) -> String {
@@ -165,7 +167,7 @@ pub fn source_url(source: usize, tv: bool, id: u64, s: i64, e: i64, start_at: i6
 fn player_page(id: u64, url: &str, vix: bool) -> String {
     format!(r#"<!DOCTYPE html><meta name=viewport content="width=device-width"><style>html,body,iframe{{margin:0;border:0;width:100%;height:100%;display:block;overflow:hidden;background:#000}}</style>
 <iframe src="{}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-<script>var q=[];addEventListener('message',function(e){{if(e.origin!=='{}')return;var m=e.data;if(typeof m==='string'){{try{{m=JSON.parse(m)}}catch(x){{return}}}}
+<script>var q=[];addEventListener('message',function(e){{if(e.origin!=='{}'&&e.origin!=='{THIRD}')return;var m=e.data;if(typeof m==='string'){{try{{m=JSON.parse(m)}}catch(x){{return}}}}
 if(!m||m.type!=='PLAYER_EVENT')return;var d=m.data||m.event||{{}};q.push({{event:d.event,time:d.currentTime,duration:d.duration}});if(q.length>40)q.shift()}});
 function take(){{var x=q;q=[];return x.length?{{id:{id},events:x}}:null}}
 // Con un WebView vecchio (prima di Chrome 99) VixSrc non riempie lo schermo: il video resta di 300x150 a 10 punti dal bordo.
@@ -352,7 +354,7 @@ impl App {
             Key::Back => self.rest(),
             Key::Play | Key::Forward | Key::Rewind => {
                 if !on_video { self.rest(); }
-                self.press(match key { Key::Play => &["ok"], Key::Forward => ON, _ => BACK });
+                self.press(match key { Key::Play => &["ok"], Key::Forward if self.source == 2 => &ON[1..], Key::Rewind if self.source == 2 => &BACK[1..], Key::Forward => ON, _ => BACK });
                 self.show(Bar::Time);
             }
             _ if self.source != 0 => {}
@@ -690,7 +692,7 @@ impl App {
         match what {
             "next" => { if matches!(p.next, Some(Some(_))) { self.play_next() } return }
             "stop" => { self.stop(); return }
-            _ if self.source != 0 => return,
+            _ if !self.drives() => return,
             _ => {}
         }
         if p.countdown.is_some() { self.stay(); }
@@ -709,12 +711,16 @@ impl App {
         }
         self.show(Bar::Time);
     }
+    /// Fonti che si possono comandare: la terza solo da quando dice il minuto, prima ha una sua schermata.
+    fn drives(&self) -> bool { self.source == 0 || self.source == 2 && self.play.as_ref().is_some_and(|p| p.d > 0.0) }
     /// Vicino si va con le frecce, lontano si riapre il player dal minuto giusto.
     fn seek(&mut self, to: i64) {
         let Some(p) = &mut self.play else { return };
-        let steps = ((to as f64 - p.t) / 5.0).round() as i64;
-        if steps.abs() <= 12 || p.paused && steps.abs() <= 60 {
-            p.t = (p.t + steps as f64 * 5.0).max(0.0);
+        // La terza fonte non parte da un minuto scelto: lì si va sempre con le frecce.
+        let step = if self.source == 2 { 10.0 } else { 5.0 };
+        let steps = ((to as f64 - p.t) / step).round() as i64;
+        if self.source == 2 || steps.abs() <= 12 || p.paused && steps.abs() <= 60 {
+            p.t = (p.t + steps as f64 * step).max(0.0);
             let keys = vec![if steps < 0 { "left" } else { "right" }; steps.unsigned_abs() as usize];
             if !keys.is_empty() { self.press(&keys); }
             return;
@@ -730,7 +736,7 @@ impl App {
         if self.telling || self.store.user.is_empty() { return; }
         let state = self.play.as_ref().filter(|_| !self.asleep).map(|p| json!({
             "by": self.me, "at": now(), "got": self.got, "type": if p.title.tv { "tv" } else { "movie" }, "id": p.title.id, "s": p.s, "e": p.e,
-            "name": p.name, "t": p.t as i64, "d": p.d as i64, "paused": p.paused, "ours": self.source == 0, "next": matches!(p.next, Some(Some(_))),
+            "name": p.name, "t": p.t as i64, "d": p.d as i64, "paused": p.paused, "ours": self.drives(), "next": matches!(p.next, Some(Some(_))),
         }));
         if !cast::must_tell(self.told.as_ref(), state.as_ref()) { return; }
         self.telling = true;
@@ -753,7 +759,7 @@ impl App {
         let name = if title.tv { format!("{}, {}", title.name, tv("ep_short", &[("s", &s.to_string()), ("e", &e.to_string())])) } else { title.name.clone() };
         self.send(json!({ "do": "play", "html": player_page(id, &url, self.source == 0), "keys": self.source == 0 }));
         self.play = Some(Play {
-            id, name, s, e, t: start_at as f64, d: video.d, start_at, armed: start_at == 0, first_event: 0, saved_at: 0, finished: false, next: None,
+            id, name, s, e, t: if self.source == 0 { start_at as f64 } else { 0.0 }, d: if self.source == 0 { video.d } else { 0.0 }, start_at, armed: start_at == 0, first_event: 0, saved_at: 0, finished: false, next: None,
             episode: String::new(), runtime: 0.0, countdown: None, hint_until: now() + 7000, focus: 0, bar: Bar::Off, bar_until: 0, paused: false, title: title.clone(),
         });
         self.run(move || {
@@ -796,7 +802,7 @@ impl App {
     }
 
     fn player_events(&mut self, v: &Value) {
-        if self.play.as_ref().map(|p| p.id) != v["id"].as_u64() || self.source != 0 { return; }
+        if self.play.as_ref().map(|p| p.id) != v["id"].as_u64() || self.source == 1 { return; }
         for x in tmdb::list(&v["events"]) {
             let number = |n: &str| x[n].as_f64().or_else(|| x[n].as_str()?.parse().ok());
             self.on_player(x["event"].as_str().unwrap_or(""), number("time"), number("duration").unwrap_or(0.0));
@@ -804,6 +810,17 @@ impl App {
     }
     fn on_player(&mut self, event: &str, time: Option<f64>, duration: f64) {
         let Some(p) = &mut self.play else { return };
+        if self.source == 2 {
+            // Serve al telefono e non si salva: qui si riparte sempre dall'inizio e coprirebbe il minuto di VixSrc.
+            let Some(time) = time.filter(|_| duration > 0.0) else { return };
+            let playing = event == "timeupdate" || event == "play";
+            // I suoi pulsanti restano sul video finché non passa un puntatore.
+            if playing && (p.d == 0.0 || p.paused) { self.send(json!({ "do": "hover" })); }
+            let Some(p) = &mut self.play else { return };
+            if playing || event == "pause" { p.paused = !playing; }
+            (p.t, p.d) = (time, duration);
+            return;
+        }
         match event { "pause" | "ended" => p.paused = true, "play" => p.paused = false, _ => {} }
         // Alcuni eventi arrivano senza minuto: per la pausa e la fine basta l'ultimo conosciuto.
         if time.is_none() && !(event == "ended" || event == "pause" && p.armed) { return; }
