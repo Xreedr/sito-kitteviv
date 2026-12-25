@@ -243,6 +243,9 @@ main { padding-bottom: var(--s8); min-height: 100dvh; outline: none; }
 .tv .rank .poster-image { width: 10.5vw; }
 .tv :is(.saved, .rank) { transition: scale var(--d-media) var(--ease-uscita); }
 .tv :is(.rank:focus-visible, .saved:focus-within) { scale: 1.06; z-index: 2; }
+/* Nella Top 10 il bordo sta solo intorno alla copertina, non al numero */
+.tv .rank:focus { outline: none; }
+.tv .rank:focus .poster-image { outline: 5px solid var(--occhio); outline-offset: 4px; }
 .tv .saved > .round { opacity: 0; }
 .tv .saved > .round:focus-visible { opacity: 1; }
 .tv .search { max-width: 26vw; }
