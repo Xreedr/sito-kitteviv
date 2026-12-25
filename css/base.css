@@ -223,6 +223,11 @@ main[tabindex='-1']:focus { outline: none; }
 .tv { font-size: clamp(16px, 1.25vw, 40px); scrollbar-width: none; }
 .tv body { --lato: 5vw; --bar: 5.5rem; }
 .tv ::-webkit-scrollbar { display: none; }
+/* Philips: le frecce arrivano come puntatore (philips.js), che quindi non si vede e non tocca niente, nemmeno i video */
+.tv.puntatore, .tv.puntatore * { cursor: none !important; }
+.tv.puntatore body * { pointer-events: none; }
+.tv.puntatore dialog[open], .tv.puntatore .screen:fullscreen { pointer-events: auto; }
+.tv.puntatore .by-pointer, .tv.puntatore .by-pointer * { cursor: auto !important; pointer-events: auto; }
 .tv :focus-visible { outline-width: 5px; outline-offset: 4px; }
 .tv .input:focus, .tv .select:focus { outline: 5px solid var(--occhio); }
 .tv .btn, .tv .input, .tv .select { min-height: 3.25rem; }

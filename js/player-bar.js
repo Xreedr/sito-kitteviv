@@ -39,6 +39,7 @@ export function playerBar(screen, player) {
 
   function draw() {
     const now = player.state(), at = target == null ? now.t : target;
+    screen.classList.toggle('by-pointer', open && !now.ours); // sulle Philips lascia il puntatore al player
     el.hidden = !(open && now.ours && !screen.querySelector('.up-next') && (mode !== 'off' || now.paused || target != null));
     fill.style.width = `${now.d ? Math.min(100, at / now.d * 100) : 0}%`;
     time.textContent = now.d ? `${clock(at)} / ${clock(now.d)}` : '';

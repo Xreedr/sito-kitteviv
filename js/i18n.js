@@ -39,8 +39,6 @@ const TEXT = {
   language: ['Lingua', 'Language', 'Langue', 'Idioma', 'Sprache'],
   tv_view: ['Attiva vista TV', 'Turn on TV view', 'Activer la vue TV', 'Activar vista de TV', 'TV-Ansicht einschalten'],
   tv_view_off: ['Disattiva vista TV', 'Turn off TV view', 'Désactiver la vue TV', 'Desactivar vista de TV', 'TV-Ansicht ausschalten'],
-  numpad_hint: ['Per usare il telecomando premi 4, 5, 6', 'To use the remote press 4, 5, 6', 'Pour utiliser la télécommande, appuyez sur 4, 5, 6', 'Para usar el mando pulsa 4, 5, 6', 'Drücke 4, 5, 6, um die Fernbedienung zu nutzen'],
-  numpad_on: ['Telecomando attivo: 2 su, 8 giù, 4 sinistra, 6 destra, 5 OK, 0 indietro', 'Remote on: 2 up, 8 down, 4 left, 6 right, 5 OK, 0 back', 'Télécommande activée : 2 haut, 8 bas, 4 gauche, 6 droite, 5 OK, 0 retour', 'Mando activado: 2 arriba, 8 abajo, 4 izquierda, 6 derecha, 5 OK, 0 atrás', 'Fernbedienung aktiv: 2 hoch, 8 runter, 4 links, 6 rechts, 5 OK, 0 zurück'],
   open_player: ['Apri il video a schermo intero', 'Open the video full screen', 'Ouvrir la vidéo en plein écran', 'Abrir el vídeo a pantalla completa', 'Video im Vollbild öffnen'],
   logout: ['Esci', 'Sign out', 'Se déconnecter', 'Cerrar sesión', 'Abmelden'],
   back: ['Indietro', 'Back', 'Retour', 'Volver', 'Zurück'],

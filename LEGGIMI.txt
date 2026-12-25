@@ -22,7 +22,7 @@ e poi http://localhost:8000. Aprire i file con un doppio clic non funziona.
 - brand.js     il disegno del gatto
 - search.js    ricerca, errori di battitura e persone
 - remote.js    telecomando e vista TV
-- numpad.js    TV Philips: i tasti numerici al posto delle frecce
+- philips.js   TV Philips: il puntatore e i numeri fanno da frecce
 - tv-control.js  comandi della TV sul telefono
 - player-bar.js  comandi del video in vista TV
 - keyboard.js    tastiera sullo schermo in vista TV

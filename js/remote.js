@@ -1,6 +1,6 @@
 // Telecomando della TV: le frecce spostano la selezione, OK apre, Indietro chiude.
 // Funziona anche con la tastiera del computer, quando qualcosa è già selezionato con Tab.
-import './numpad.js';
+import './philips.js';
 
 // ── Vista TV ──
 // Si riconosce dal nome del browser. Dove il browser non lo dice si accende dal profilo, o con ?tv=1.

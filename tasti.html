@@ -6,7 +6,8 @@
   <meta name="robots" content="noindex">
   <title>Prova telecomando – Kitteviv</title>
   <style>
-    body { margin: 0; padding: 4%; background: #0e0f1c; color: #eeedf5; font: 26px/1.5 sans-serif; }
+    body { margin: 0; height: 300vh; padding: 4%; background: #0e0f1c; color: #eeedf5; font: 26px/1.5 sans-serif; }
+    .fisso { position: fixed; top: 4%; right: 4%; left: 4%; }
     h1 { margin: 0 0 12px; font-size: 40px; }
     #browser { color: #a3a6c2; font-size: 20px; word-wrap: break-word; }
     #tasti { min-height: 300px; margin-top: 24px; color: #f4c152; font-size: 30px; white-space: pre-wrap; }
@@ -14,10 +15,12 @@
 </head>
 <body>
   <!-- Mostra cosa manda il telecomando della TV. Scritta per funzionare su qualunque browser, anche vecchissimo. Non salva e non invia niente. -->
+  <div class="fisso">
   <h1>Prova telecomando</h1>
-  <p>Premi freccia su, giù, sinistra, destra, OK. Se non succede niente, premi i numeri 2, 4, 5, 6 e 8. Poi clicca un punto della pagina, ripremi le frecce e fai una foto.</p>
+  <p>Premi freccia su, giù, sinistra, destra, OK. Poi tieni premuta la freccia giù finché l'elenco si ferma, premila ancora due volte e fai una foto.</p>
   <p id="browser"></p>
   <div id="tasti">Nessun tasto ricevuto</div>
+  </div>
   <script>
     var rows = [], count = 0, saved = '';
     try { saved = localStorage.getItem('ms_tv'); } catch (e) {}
