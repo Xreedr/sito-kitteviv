@@ -16,7 +16,7 @@ h2 { font-size: 1.75rem; margin: 0 5rem .8rem; }
 #page { min-height: 100vh; transition: transform .2s ease-out; }
 .sec { position: relative; margin-bottom: 1.6rem; }
 .track { display: inline-flex; min-width: 100%; padding: .8rem 5rem; transition: transform .2s ease-out; }
-.fermo #page, .fermo .track, .fermo .f { transition: none; }
+.fermo #page, .fermo .track, .fermo .f, .fermo .pic, .fermo em { transition: none; }
 .f { position: relative; flex: none; margin-right: 1.4rem; border-radius: .8rem; transition: transform .15s ease-out; }
 /* Il bordo è un elemento a parte: con due ombre una sull'altra restava una riga sottile lungo la copertina. */
 .on { z-index: 2; transform: scale(1.06); }
@@ -59,10 +59,19 @@ h2 { font-size: 1.75rem; margin: 0 5rem .8rem; }
 .gridrow { margin-bottom: 0; }
 .gridrow .f { margin-right: 1.1rem; width: 11.8rem; }
 .gridrow .pic { height: 17.7rem; }
-.ranked .card { display: flex; width: 23rem; align-items: flex-end; }
-.ranked .on::after { left: 8.4rem; } /* solo la copertina, non il numero */
-.ranked .card .pic { width: 14rem; flex: none; }
-.ranked em { width: 9rem; text-align: right; padding-right: 1.6rem; font: 400 8rem/.9 'Dela Gothic One', sans-serif; letter-spacing: -.8rem; color: var(--cifra); }
+.ranked .card { display: flex; width: 22rem; align-items: flex-end; }
+/* Il bordo sta solo sulla copertina. */
+.ranked .f { margin-right: 1.9rem; }
+.ranked .on { transform: none; }
+.ranked .on .pic, .ranked .on::after { transform: scale(1.06); }
+.ranked .on::after { left: 7.4rem; }
+.ranked .card .pic { position: relative; width: 14rem; flex: none; transition: transform .15s ease-out; }
+/* Ogni numero sta per un decimo dietro alla copertina; da scelto esce e si stacca dal bordo di un ventesimo. */
+.ranked em { width: 8.1rem; margin-right: -.1rem; text-align: right; font: 400 8rem/.9 'Dela Gothic One', sans-serif; letter-spacing: -.8rem; color: var(--cifra); transition: transform .15s ease-out; }
+.ranked .on em { transform: translateX(-2rem); }
+.ranked .on:nth-child(1) em { transform: translateX(-1.7rem); }
+.ranked .on:nth-child(7) em, .ranked .on:nth-child(10) em { transform: translateX(-2.2rem); }
+.ranked .card:nth-child(1) em { padding-right: .4rem; }
 .ranked .card:nth-child(10) em { font-size: 6rem; }
 .bar { display: block; height: .5rem; margin-top: .5rem; border-radius: 1rem; background: var(--chiara); overflow: hidden; }
 .bar b { display: block; height: 100%; background: var(--gatto); }
