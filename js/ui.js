@@ -78,6 +78,21 @@ export function clock(seconds) {
 }
 export const timeLeft = video => tn('min_left', Math.max(1, Math.round((video.d - video.t) / 60)));
 
+// I capitoli di js/chapters.js: tagli sulla riga del tempo e una fila di pulsanti per andarci.
+export const chapterName = (x, type) => t(x.name === 'main' ? `chapter_main_${type}` : `chapter_${x.name}`);
+export const chapterCuts = list => list.slice(1).map(x => {
+  const cut = h('span.cut', { 'aria-hidden': 'true' });
+  cut.style.left = `${x.from / list[list.length - 1].to * 100}%`;
+  return cut;
+});
+export const chapterButtons = (list, type, go) => h('.chapters', { role: 'group', 'aria-label': t('chapters') }, list.map(x =>
+  h('button', { type: 'button', onclick: () => go(Math.ceil(x.from)) }, h('span', {}, chapterName(x, type)), h('span.chapter-at', {}, clock(x.from)))));
+export function markChapter(row, list, now) {
+  [...row.children].forEach((b, i) => {
+    if (list[i] === now) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+  });
+}
+
 // look: 'main' (azione principale) o 'soft'
 export function button(label, { look = 'soft', iconName, href, ...props } = {}) {
   const content = [iconName && icon(iconName), h('span', {}, label)];

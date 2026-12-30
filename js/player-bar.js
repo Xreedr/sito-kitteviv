@@ -1,7 +1,8 @@
 // Il video sulla TV: riempie lo schermo e si comanda con il telecomando, come nell'app (tv/src/app.rs).
 // Il player sta in un altro sito e i tasti non gli arrivano: i comandi sono nostri. Per spostarsi, o per
 // riprendere dopo la pausa, il player si riapre dal minuto giusto.
-import { h, clock } from './ui.js';
+import { h, clock, chapterCuts } from './ui.js';
+import { chapterAt } from './chapters.js';
 import { t } from './i18n.js';
 import { keyName, BACK_KEYS } from './remote.js';
 
@@ -14,7 +15,7 @@ const KEYS = {
 const CODES = { 415: 'play', 19: 'play', 10252: 'play', 413: 'back', 417: 'forward', 412: 'rewind', 427: 'next', 33: 'next' };
 const actionOf = e => (BACK_KEYS.includes(e.keyCode) ? 'back' : CODES[e.keyCode] || KEYS[keyName(e)]);
 
-// player: { state(), toggle(), seek(t), next(), audio(), stay(), give() }
+// player: { state(), chapters(), chapter(x), toggle(), seek(t), next(), audio(), stay(), give() }
 // state(): { t, d, paused, ours, next, audio, name }   ours: false con le fonti che non dicono il minuto
 export function playerBar(screen, player) {
   let open = false;
@@ -31,7 +32,9 @@ export function playerBar(screen, player) {
     next: make(t('next_episode'), () => player.next()),
   };
   const fill = h('span'), time = h('span.bar-time');
-  const el = h('.player-bar', { hidden: true }, h('.bar-line', { 'aria-hidden': 'true' }, fill),
+  const line = h('.bar-line', { 'aria-hidden': 'true' }, fill);
+  let cuts = null;
+  const el = h('.player-bar', { hidden: true }, line,
     h('.bar-buttons', {}, buttons.pause, buttons.back, buttons.on, time, buttons.audio, buttons.next));
   const hintName = h('strong'), hintText = h('span');
   const hint = h('.player-hint', { role: 'status', hidden: true }, hintName, hintText);
@@ -42,7 +45,9 @@ export function playerBar(screen, player) {
     screen.classList.toggle('by-pointer', open && !now.ours); // sulle Philips lascia il puntatore al player
     el.hidden = !(open && now.ours && !screen.querySelector('.up-next') && (mode !== 'off' || now.paused || target != null));
     fill.style.width = `${now.d ? Math.min(100, at / now.d * 100) : 0}%`;
-    time.textContent = now.d ? `${clock(at)} / ${clock(now.d)}` : '';
+    const list = player.chapters();
+    if (cuts !== list) { cuts = list; line.replaceChildren(fill, ...chapterCuts(list)); }
+    time.textContent = now.d ? `${clock(at)} / ${clock(now.d)}${list.length ? `, ${player.chapter(chapterAt(list, at))}` : ''}` : '';
     buttons.pause.textContent = t(now.paused ? 'bar_play' : 'bar_pause');
     buttons.audio.textContent = t(now.audio === 'it' ? 'audio_it' : 'audio_en');
     buttons.next.hidden = !now.next;

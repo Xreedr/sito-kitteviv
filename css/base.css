@@ -130,6 +130,16 @@ a.brand::after { content: ''; position: absolute; inset: -9px -6px; }
 .tail-empty .tail-cat { display: none; }
 .tail-walk { animation: cammina 1.3s cubic-bezier(.25, .7, .2, 1) .25s backwards; }
 .tail-loop { animation: avanti 1.8s ease-in-out infinite alternate; }
+.cut { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--taglio, var(--notte)); }
+
+/* I capitoli: una fila che scorre di lato se non ci sta */
+.chapters { display: flex; gap: var(--s2); margin-top: var(--s3); overflow-x: auto; scrollbar-width: none; }
+.chapters::-webkit-scrollbar { display: none; }
+.chapters button { flex: none; display: flex; gap: var(--s2); align-items: center; min-height: 44px; padding: var(--s2) var(--s3); border-radius: var(--r-m); background: var(--superficie); color: var(--testo-spento); font-weight: 500; }
+.chapters [aria-current] { background: var(--superficie-chiara); color: var(--testo); }
+.tv-control .chapters { margin: 0 0 var(--s4); }
+.tv-control .chapters [aria-current] { background: var(--testo); color: var(--notte); }
+.chapter-at { font-variant-numeric: tabular-nums; font-weight: 400; }
 @keyframes cammina { from { --p: 0%; } }
 @keyframes avanti { from { --p: 12%; } to { --p: 100%; } }
 

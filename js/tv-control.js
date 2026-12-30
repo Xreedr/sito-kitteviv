@@ -1,6 +1,7 @@
 // Il telefono come telecomando: quando una TV sta riproducendo, in basso compare la barra con i comandi.
 // Lo stato e i comandi passano dal cloud, vedi js/cast.js.
-import { h, icon, iconButton, clock, topLayer, toast } from './ui.js';
+import { h, icon, iconButton, clock, chapterButtons, markChapter, topLayer, toast } from './ui.js';
+import { chapters, chapterAt, loadChapters } from './chapters.js';
 import { t } from './i18n.js';
 import { isTV } from './remote.js';
 import { currentUser } from './session.js';
@@ -16,6 +17,8 @@ let fresh = false;      // l'abbiamo visto cambiare: l'orologio della TV non con
 let asked = null;       // ultimo comando: { at, until }
 let lastAt = 0;         // l'ultimo stato letto dal cloud, anche se non mostrato
 let wide = false, dragging = false, seekTimer, pollTimer, drawTimer, bar, parts;
+
+let cut = { list: [] }; // capitoli del titolo che sta sulla TV
 
 const minute = () => minuteOf(tv, seenAt, fresh, Date.now());
 
@@ -46,6 +49,23 @@ function setIcon(btn, paused) {
   btn.title = label;
   btn.setAttribute('aria-label', label);
   btn.replaceChildren(icon(paused ? 'play' : 'pause'));
+}
+
+function drawChapters() {
+  const { type, id, s, e } = tv, d = tv.ours ? Math.round(tv.d) : 0, key = [type, id, s, e, d].join('/');
+  if (cut.key !== key) {
+    if (cut.row) cut.row.remove();
+    cut = { key, list: [] };
+    if (d) loadChapters(type, id, s, e).then(found => {
+      if (cut.key !== key) return;
+      cut.list = chapters(found, d);
+      if (!cut.list.length) return;
+      cut.row = chapterButtons(cut.list, type, seek);
+      parts.time.after(cut.row);
+      if (tv) drawChapters();
+    });
+  }
+  if (cut.row) markChapter(cut.row, cut.list, chapterAt(cut.list, minute()));
 }
 
 function draw() {
@@ -79,6 +99,7 @@ function draw() {
     parts.at.textContent = clock(minute());
   }
   parts.slider.setAttribute('aria-valuetext', clock(parts.slider.value));
+  drawChapters();
 }
 
 // ── Comandi ──

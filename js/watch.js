@@ -5,11 +5,12 @@ import { titleDetails, seasonEpisodes, nextEpisode, similarTitles, image } from 
 import {
   getVideo, saveVideo, setSeen, isFinished, playTarget, findInHistory, putInHistory, dropFromHistory, watchUrl, sync, syncSoon,
 } from './store.js';
-import { h, icon, brand, tail, setTail, clock, timeLeft, button, message, episodeRow, posterCard, rail, removeIn } from './ui.js';
+import { h, icon, brand, tail, setTail, clock, timeLeft, button, chapterName, chapterCuts, chapterButtons, markChapter, message, episodeRow, posterCard, rail, removeIn } from './ui.js';
 import { isTV, keyName } from './remote.js';
 import { playerBar } from './player-bar.js';
 import { castButton, listenForCast } from './cast.js';
 import { takeBack } from './tv-control.js';
+import { chapters, chapterAt, loadChapters } from './chapters.js';
 
 requireSession();
 
@@ -46,6 +47,7 @@ let next;                 // episodio seguente: null se non c'è o non è uscito
 let shownSeason = 1;
 let frame = null, oldWindow = null;
 let play = null;          // stato della riproduzione in corso
+let marks = null;         // tempi di sigla e titoli di coda, appena arrivano
 
 const holder = h('div'); // qui dentro il player si cambia senza toccare i comandi della TV
 screen.append(holder);
@@ -206,6 +208,8 @@ function pausePlayer() {
 }
 
 const player = {
+  chapters: () => parts(),
+  chapter: x => chapterName(x, type),
   state: () => ({ t: 0, d: 0, ...play, ...(source && ((play || {}).heard || { t: 0, d: 0 })), ours: source === 0, next: Boolean(next), audio, name: [titleName(), type === 'tv' && t('ep_short', { s, e })].filter(Boolean).join(', ') }),
   toggle: () => { if (play.paused) startPlayer(play.d && play.t >= play.d ? 0 : play.t); else pausePlayer(); },
   seek: at => {
@@ -274,6 +278,14 @@ function fromPhone(order) {
 
 // ── Riga dei progressi ──
 
+// Solo con VixSrc: con le altre fonti non ci si può spostare. Si ricalcolano se cambiano i dati o la durata.
+let cut = { list: [] };
+function parts() {
+  const d = play && source === 0 ? Math.round(play.d) : 0;
+  if (cut.marks !== marks || cut.d !== d) cut = { marks, d, list: chapters(marks, d) };
+  return cut.list;
+}
+
 let line = null;
 function drawProgress() {
   if (bar) bar.draw();
@@ -284,6 +296,15 @@ function drawProgress() {
     progress.replaceChildren(line.tail, h('.times', {}, line.at, line.left), line.note);
   }
   setTail(line.tail, ratio);
+  const list = parts();
+  if (line.list !== list) {
+    if (line.row) line.row.remove();
+    line.tail.querySelectorAll('.cut').forEach(x => x.remove());
+    line.list = list;
+    line.row = list.length ? chapterButtons(list, type, at => { store(); startPlayer(at); }) : null;
+    if (line.row) { line.tail.lastChild.before(...chapterCuts(list)); line.note.before(line.row); }
+  }
+  if (line.row) markChapter(line.row, list, chapterAt(list, play.t));
   line.at.textContent = `${clock(play.t)} / ${clock(play.d)}`;
   line.left.textContent = isFinished(play.t, play.d) ? '' : timeLeft(play);
   line.note.textContent = source ? t('source_no_time') : play.armed ? t('saving') : t('resumed_from', { t: clock(play.startAt) });
@@ -393,11 +414,13 @@ async function openEpisode() {
   readAddress();
   if (bar) bar.reset();
   shownSeason = s;
-  episode = null; next = undefined; line = null;
+  episode = null; next = undefined; line = null; marks = null;
   startPlayer(from);
   from = undefined;
   drawInfo();
   if (bar) bar.enter();
+  const wanted = `${s}/${e}`;
+  loadChapters(type, id, s, e).then(found => { if (wanted === `${s}/${e}`) { marks = found; drawProgress(); } });
   await loadInfo();
 }
 

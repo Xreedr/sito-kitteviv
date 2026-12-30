@@ -70,7 +70,7 @@
   .bar-nav > * + *, .sources > div > * + * { margin-left: var(--s1); }
   .bar-nav .icon { margin-left: var(--s2); }
   .back .icon { margin-right: var(--s2); }
-  .pick-new > * + *, .chip > * + *, .preview-actions > * + * { margin-left: var(--s2); }
+  .chapters > * + *, .chapters button > * + *, .pick-new > * + *, .chip > * + *, .preview-actions > * + * { margin-left: var(--s2); }
   .btn > * + *, .remember > * + *, .row-head > * + *, .pick button > * + *, .new-list > * + * { margin-left: var(--s3); }
   .toast > * + *, .ep-link > * + *, .track > * + *, .times > * + *, .side-head > * + *, .hero-line p > * + *, .sheet-line > * + *, .ep-head > * + * { margin-left: var(--s4); }
   .tv .track > * + * { margin-left: var(--s5); }
