@@ -78,6 +78,7 @@ function buildBars() {
 let accountButton;
 function drawAvatar() {
   const name = getAvatar();
+  accountButton.classList.toggle('with-avatar', Boolean(name));
   if (name) accountButton.replaceChildren(h('img.avatar', { src: avatarSrc(name), alt: '', width: 48, height: 48 }));
 }
 

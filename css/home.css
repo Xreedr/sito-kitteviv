@@ -52,7 +52,8 @@
 .avatars button { width: 25%; padding: var(--s1); border-radius: var(--r-tondo); }
 .avatars .avatar { width: 100%; height: auto; }
 .avatars [aria-pressed='true'] .avatar { box-shadow: 0 0 0 3px var(--superficie), 0 0 0 6px var(--occhio); }
-.bar-row > .round > .avatar { width: 40px; height: 40px; }
+.bar-row > .round.with-avatar { border-radius: var(--r-tondo); background: none; }
+.bar-row > .round > .avatar { width: 44px; height: 44px; }
 .float .field { color: var(--testo-spento); }
 .credit { max-width: 260px; color: var(--testo-spento); font-size: var(--t-xs); }
 .credit img { display: block; margin-bottom: 6px; }
