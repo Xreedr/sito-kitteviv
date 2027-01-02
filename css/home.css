@@ -167,6 +167,17 @@ main { padding-bottom: var(--s8); min-height: 100dvh; outline: none; }
 .preview-actions .btn { min-height: 44px; flex: 1; padding: var(--s2) var(--s4); font-size: var(--t-m); }
 .preview-actions .round { background: var(--velo-chiaro-2); }
 
+/* ── Novità ── */
+.sheet.news { width: calc(100vw - 32px); max-width: 480px; height: -moz-fit-content; height: fit-content; max-height: calc(100vh - 32px); border-radius: var(--r-xl); text-align: center; }
+.news-art { display: grid; place-items: center; height: 184px; padding: var(--s5); background: var(--superficie); }
+.news-art .tail { width: 100%; }
+.news-cats { display: flex; justify-content: center; }
+.news-cats .avatar { margin: 0 var(--s2); }
+.news-text { min-height: 168px; padding: var(--s5) var(--s5) 0; }
+.news-text h2 { margin-bottom: var(--s3); }
+.news-text p { color: var(--testo-spento); }
+.news .actions { justify-content: center; margin: 0; padding: var(--s4) var(--s5) var(--s5); }
+
 /* ── Scheda del titolo ── */
 .sheet {
   margin: auto; width: min(920px, calc(100vw - 48px)); max-width: none; max-height: calc(100dvh - 48px);

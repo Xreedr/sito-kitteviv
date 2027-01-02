@@ -1,6 +1,7 @@
 // Catalogo: home, film, serie, generi, liste, ricerca e scheda del titolo.
 // L'indirizzo dopo # dice cosa mostrare: #film, #genere/horror, #cerca/dune, #titolo/tv/1396…
 import { requireSession, currentUser, logout } from './session.js';
+import { showNews } from './novita.js';
 import { AVATARS, avatarSrc, getAvatar, setAvatar } from './avatar.js';
 import { t, tn, LANGS, getLang, setLang } from './i18n.js';
 import {
@@ -940,6 +941,7 @@ buildBars();
 route();
 refreshFromCloud();
 listenForCast();
+if (!isTV()) showNews(); // sulla TV "Guarda insieme" non c'è
 addEventListener('hashchange', route);
 // Tornando dal player con "Indietro" la pagina può essere quella di prima: i progressi vanno riletti.
 addEventListener('pageshow', e => { if (e.persisted) { refreshTop(); refreshFromCloud(); } });
