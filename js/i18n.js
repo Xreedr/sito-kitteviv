@@ -10,6 +10,11 @@ export const setLang = lang => localStorage.setItem(langKey(), lang);
 
 // Ogni voce: [italiano, inglese, francese, spagnolo, tedesco]
 const TEXT = {
+  // Pagina non trovata (404.html)
+  not_found: ['Questa pagina non c’è', 'This page isn’t here', 'Cette page n’existe pas', 'Esta página no existe', 'Diese Seite gibt es nicht'],
+  not_found_text: ['L’indirizzo è sbagliato o la pagina è stata spostata.', 'The address is wrong or the page has moved.', 'L’adresse est incorrecte ou la page a été déplacée.', 'La dirección no es correcta o la página se ha movido.', 'Die Adresse stimmt nicht oder die Seite wurde verschoben.'],
+  go_home: ['Vai al catalogo', 'Go to the catalog', 'Aller au catalogue', 'Ir al catálogo', 'Zum Katalog'],
+
   // Login
   login_title: ['Accedi', 'Sign in', 'Connexion', 'Iniciar sesión', 'Anmelden'],
   login_intro: ['Entra e riparti da dove eri rimasto.', 'Sign in and pick up where you left off.', 'Connectez-vous et reprenez là où vous étiez.', 'Entra y sigue donde lo dejaste.', 'Anmelden und dort weiterschauen, wo du warst.'],
@@ -37,6 +42,15 @@ const TEXT = {
   search_short: ['Film o serie', 'Movies or shows', 'Films ou séries', 'Películas o series', 'Film oder Serie'],
   account: ['Profilo', 'Account', 'Profil', 'Perfil', 'Profil'],
   language: ['Lingua', 'Language', 'Langue', 'Idioma', 'Sprache'],
+  avatar: ['Scegli il tuo gatto', 'Choose your cat', 'Choisissez votre chat', 'Elige tu gato', 'Wähle deine Katze'],
+  avatar_popcorn: ['Gatto con i popcorn', 'Cat with popcorn', 'Chat avec du pop-corn', 'Gato con palomitas', 'Katze mit Popcorn'],
+  'avatar_occhiali-3d': ['Gatto con gli occhiali 3D', 'Cat with 3D glasses', 'Chat avec des lunettes 3D', 'Gato con gafas 3D', 'Katze mit 3D-Brille'],
+  avatar_cuffie: ['Gatto con le cuffie', 'Cat with headphones', 'Chat avec un casque', 'Gato con auriculares', 'Katze mit Kopfhörern'],
+  avatar_corona: ['Gatto con la corona', 'Cat with a crown', 'Chat avec une couronne', 'Gato con corona', 'Katze mit Krone'],
+  avatar_sciarpa: ['Gatto con la sciarpa', 'Cat with a scarf', 'Chat avec une écharpe', 'Gato con bufanda', 'Katze mit Schal'],
+  avatar_campanella: ['Gatto con la campanella', 'Cat with a bell', 'Chat avec un grelot', 'Gato con cascabel', 'Katze mit Glöckchen'],
+  avatar_pesce: ['Gatto con il pesce', 'Cat with a fish', 'Chat avec un poisson', 'Gato con un pez', 'Katze mit Fisch'],
+  avatar_festa: ['Gatto in festa', 'Party cat', 'Chat en fête', 'Gato de fiesta', 'Party-Katze'],
   tv_view: ['Attiva vista TV', 'Turn on TV view', 'Activer la vue TV', 'Activar vista de TV', 'TV-Ansicht einschalten'],
   tv_view_off: ['Disattiva vista TV', 'Turn off TV view', 'Désactiver la vue TV', 'Desactivar vista de TV', 'TV-Ansicht ausschalten'],
   open_player: ['Apri il video a schermo intero', 'Open the video full screen', 'Ouvrir la vidéo en plein écran', 'Abrir el vídeo a pantalla completa', 'Video im Vollbild öffnen'],
@@ -174,6 +188,8 @@ const TEXT = {
   next_episode: ['Prossimo episodio', 'Next episode', 'Épisode suivant', 'Siguiente episodio', 'Nächste Folge'],
   next_in: ['Parte tra {n}', 'Starts in {n}', 'Démarre dans {n}', 'Empieza en {n}', 'Startet in {n}'],
   play_now: ['Guarda subito', 'Play now', 'Lancer maintenant', 'Ver ahora', 'Jetzt abspielen'],
+  series_end: ['Era l’ultimo episodio', 'That was the last episode', 'C’était le dernier épisode', 'Era el último episodio', 'Das war die letzte Folge'],
+  series_end_text: ['Per ora non ce ne sono altri.', 'There are no more for now.', 'Il n’y en a pas d’autres pour le moment.', 'Por ahora no hay más.', 'Im Moment gibt es keine weiteren.'],
   stay: ['Resta qui', 'Stay here', 'Rester ici', 'Quedarme aquí', 'Hier bleiben'],
 };
 

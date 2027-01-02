@@ -138,21 +138,23 @@ const liveArea = layer => {
 liveArea(document.body);
 
 let toastTimer;
-export function toast(text, onUndo) {
+export function toast(text, onUndo, art) {
   removeIn(document, '.toast');
   clearTimeout(toastTimer);
-  const el = h('.toast', {}, h('span', {}, text),
+  const el = h('.toast', {}, art && h('img', { src: `img/${art}.svg`, alt: '', width: 96, height: 72 }), h('span', {}, text),
     onUndo && h('button', { type: 'button', onclick: () => { el.remove(); onUndo(); } }, t('undo')));
   const area = liveArea(topLayer());
   setTimeout(() => area.append(el), 30);
   toastTimer = setTimeout(() => el.remove(), onUndo ? 7000 : Math.max(3000, text.length * 70));
 }
 
-// art: 'lista-vuota', 'nessun-risultato' o 'errore' (in img/), facoltativa.
+// art: il nome di un'illustrazione in img/ (elenco in DESIGN.md), facoltativa.
 export const message = (text, retry, art) => h('.message', {},
   art && h('img.message-art', { src: `img/${art}.svg`, alt: '', width: 200, height: 150 }),
   h('p', {}, text),
   retry && button(t('retry'), { iconName: 'restart', onclick: retry }));
+// Queste due servono quando la rete manca: si scaricano prima.
+addEventListener('load', () => { for (const art of ['errore', 'senza-connessione']) new Image().src = `img/${art}.svg`; });
 
 // Elenco episodi, uguale nella scheda e accanto al player.
 export function episodeRow(ep, { href, video, current, onSeen, onclick }) {

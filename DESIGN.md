@@ -68,6 +68,24 @@ tail(0.42, { size: 'large', walk: true })
 
 **`.message`**: messaggio di lista vuota o errore, con un pulsante quando c'è un'azione.
 
+Illustrazioni (`img/*.svg`, 4:3, decorative con `alt=""`):
+
+| File | Quando |
+|---|---|
+| `lista-vuota` | lista vuota, nessuna lista |
+| `nessun-risultato` | ricerca senza titoli |
+| `nessun-episodio` | stagione senza episodi |
+| `nessun-simile` | nessun titolo simile |
+| `errore` | una riga non si carica |
+| `senza-connessione` | il catalogo non risponde |
+| `pagina-non-trovata` | solo `404.html` |
+| `tv-spenta` | nessuna TV risponde (nell'avviso) |
+| `serie-finita` | finito l'ultimo episodio |
+
+Si muovono da sole: l'animazione è CSS dentro il file SVG e si ferma con `prefers-reduced-motion`. Gli avatar si muovono una volta sola, all'apertura.
+
+Avatar: `img/avatar/*.svg`, quadrati, da arrotondare con `--r-tondo`. Sono l'unico posto dove il gatto cambia colore.
+
 **`.float` + `.pick`**: menu fluttuante (profilo, scelta della lista). `.pick` sono voci con `aria-pressed`.
 
 **`.preview`**: anteprima al passaggio del mouse, solo col mouse. Nessuna azione deve esistere solo qui.
@@ -95,7 +113,7 @@ tail(0.42, { size: 'large', walk: true })
 | Lo spazio tra gli elementi per separarli | Separatori ` · ` |
 | Etichette in minuscolo normale | Etichette TUTTO MAIUSCOLO sopra i titoli |
 | Il testo dice cosa succede ("Riprendi S2 E4") | Frecce `→` aggiunte ai pulsanti |
-| Animazione solo quando risponde a un gesto | Entrate animate su ogni sezione |
+| Animazione solo quando risponde a un gesto, o nelle illustrazioni dei messaggi | Entrate animate su ogni sezione |
 | Testi in `js/i18n.js`, in 5 lingue | Testi scritti nel codice |
 | Hover dentro `@media (hover: hover)` | Hover che resta acceso al tocco |
 

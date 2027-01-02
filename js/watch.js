@@ -181,7 +181,17 @@ function finish() {
 
 let countdown = null;
 function stopCountdown() { clearInterval(countdown); removeIn(screen, '.up-next'); if (bar) bar.draw(); }
+// Dopo l'ultimo episodio uscito non parte niente: si dice, e si può tornare al catalogo.
+function showEnd() {
+  stopCountdown();
+  screen.append(h('.up-next', { role: 'dialog', 'aria-label': t('series_end') },
+    h('img', { src: 'img/serie-finita.svg', alt: '', width: 240, height: 180 }),
+    h('h2', {}, t('series_end')), h('p', {}, t('series_end_text')),
+    h('.actions', {}, button(t('go_home'), { look: 'main', href: 'home.html' }), button(t('stay'), { onclick: stopCountdown }))));
+  if (bar) { bar.draw(); screen.querySelector('.up-next .btn-main').focus(); }
+}
 function startCountdown() {
+  if (type === 'tv' && next === null) { showEnd(); return; }
   if (!next) return;
   stopCountdown();
   let left = 8;
@@ -443,7 +453,7 @@ async function loadInfo() {
     drawEpisodes(true);
     drawSimilar();
   } catch {
-    if (wanted === `${s}/${e}`) info.append(message(t('page_error'), loadInfo, 'errore'));
+    if (wanted === `${s}/${e}`) info.append(message(t('page_error'), loadInfo, 'senza-connessione'));
   }
 }
 

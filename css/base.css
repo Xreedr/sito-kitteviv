@@ -167,6 +167,8 @@ a.brand::after { content: ''; position: absolute; inset: -9px -6px; }
   background: var(--testo); color: var(--notte); border-radius: var(--r-m); font-weight: 500;
   box-shadow: var(--ombra-1);
 }
+.toast img { flex: none; width: 96px; height: 72px; }
+.avatar { display: block; border-radius: var(--r-tondo); }
 .toast button { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0 var(--s2); }
 
 .skip { position: fixed; top: var(--s3); left: var(--s3); z-index: calc(var(--z-toast) + 1); padding: var(--s3) var(--s4); border-radius: var(--r-m); background: var(--occhio); color: var(--notte-fondo); font-weight: 700; translate: 0 -200%; }

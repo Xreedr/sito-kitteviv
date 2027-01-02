@@ -39,6 +39,7 @@ body { background: var(--notte-fondo); }
 .up-next { position: absolute; right: 24px; bottom: 24px; z-index: 2; width: min(360px, calc(100% - 32px)); padding: var(--s4); display: grid; gap: var(--s4); background: var(--superficie); border-radius: var(--r-l); box-shadow: var(--ombra-2); }
 .tv .up-next { width: 27rem; }
 .up-next h2 { font-size: var(--t-l); }
+.up-next img { width: 180px; height: auto; margin: 0 auto; }
 .up-next p { color: var(--testo-spento); }
 .up-next .actions { margin: 0; }
 
@@ -78,6 +79,7 @@ body { background: var(--notte-fondo); }
   .room { padding: 0 var(--lato) var(--s7); }
   .screen { width: auto; margin: 0 calc(-1 * var(--lato)); border-radius: 0; max-height: none; }
   .up-next { right: 12px; bottom: 12px; padding: var(--s3); gap: var(--s2); }
+  .up-next img { display: none; }
   .up-next .btn { min-height: 44px; padding: var(--s2) var(--s3); }
   .info .actions .btn { flex: 1 1 auto; }
 }

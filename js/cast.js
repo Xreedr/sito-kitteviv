@@ -66,7 +66,7 @@ export function castButton(what, after) {
           const video = getVideo(title.type, title.id, title.s, title.e);
           dispatchEvent(new CustomEvent(CASTED, { detail: { ...title, by: '', at: Date.now(), name, t: video.resumeAt, d: video.d || d, paused: false, ours: !title.source, next: false } }));
         }
-        toast(t(taken ? 'cast_started' : 'cast_none'));
+        if (taken) toast(t('cast_started')); else toast(t('cast_none'), null, 'tv-spenta');
       } catch (error) { toast(t('cast_error')); }
       after(taken);
     },

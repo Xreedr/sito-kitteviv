@@ -1,6 +1,7 @@
 // Catalogo: home, film, serie, generi, liste, ricerca e scheda del titolo.
 // L'indirizzo dopo # dice cosa mostrare: #film, #genere/horror, #cerca/dune, #titolo/tv/1396…
 import { requireSession, currentUser, logout } from './session.js';
+import { AVATARS, avatarSrc, getAvatar, setAvatar } from './avatar.js';
 import { t, tn, LANGS, getLang, setLang } from './i18n.js';
 import {
   tmdb, titles, similarTitles, image, resize, titleDetails, pickLogo, pickTrailer, ageRating, seasonEpisodes, today, GENRES, genreNames,
@@ -63,13 +64,20 @@ function buildBars() {
       const q = searchInput.value.trim();
       if (q) { searchInput.blur(); searchFor(q); }
     } }, icon('search'), searchInput),
-    iconButton(t('account'), 'user', e => openAccount(e.currentTarget)),
+    accountButton = iconButton(t('account'), 'user', e => openAccount(e.currentTarget)),
   ), h('.bar-genres', {}, h('.genres-box', {}, genresNav)));
   tabs.append(...PAGES.map(([hash, label, iconName]) => pageLink(hash, icon(iconName), t(label))));
+  drawAvatar();
   const onScroll = () => document.body.classList.toggle('scrolled', scrollY > 20);
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
   fillGenres();
+}
+
+let accountButton;
+function drawAvatar() {
+  const name = getAvatar();
+  if (name) accountButton.replaceChildren(h('img.avatar', { src: avatarSrc(name), alt: '', width: 48, height: 48 }));
 }
 
 async function fillGenres() {
@@ -78,7 +86,7 @@ async function fillGenres() {
     genresNav.replaceChildren(...names.map(([k, name]) => h('a', { href: `#genere/${k}`, 'data-genre': k }, name)));
     markGenre();
   } catch {
-    genresNav.replaceChildren(message(t('page_error'), fillGenres, 'errore'));
+    genresNav.replaceChildren(message(t('page_error'), fillGenres, 'senza-connessione'));
   }
 }
 
@@ -158,6 +166,13 @@ function openAccount(anchor) {
     Object.entries(LANGS).map(([code, name]) => h('option', { value: code, selected: code === getLang() }, name)));
   openFloat(anchor,
     h('p.float-title', {}, currentUser()),
+    h('.avatars', { role: 'group', 'aria-label': t('avatar') }, AVATARS.map(name => h('button', {
+      type: 'button', 'aria-label': t(`avatar_${name}`), 'aria-pressed': String(name === getAvatar()),
+      onclick: e => {
+        setAvatar(name); drawAvatar();
+        for (const x of e.currentTarget.parentNode.children) x.setAttribute('aria-pressed', String(x === e.currentTarget));
+      },
+    }, h('img.avatar', { src: avatarSrc(name), alt: '', width: 56, height: 56 })))),
     h('label.field', {}, t('language'), select),
     button(t(isTV() ? 'tv_view_off' : 'tv_view'), { iconName: 'tv', onclick: () => { setTV(!isTV()); closeFloat(); anchor.focus(); } }),
     button(t('logout'), { onclick: logout }),
@@ -411,7 +426,7 @@ async function refreshHero() {
   else {
     const top = await trendingToday().catch(() => null);
     if (now !== turn) return;
-    fresh = top && top.length ? trendingHero(top[0]) : h('section.page-head', { id: 'hero' }, message(t('page_error'), refreshTop, 'errore'));
+    fresh = top && top.length ? trendingHero(top[0]) : h('section.page-head', { id: 'hero' }, message(t('page_error'), refreshTop, 'senza-connessione'));
   }
   keepPlace(() => document.getElementById('hero').replaceWith(fresh));
 }
@@ -612,7 +627,7 @@ async function showResults(query) {
       !list && !people && row(t('trending'), () => titles('/trending/all/week')),
     ].filter(Boolean));
   } catch {
-    if (now === turn) box.replaceChildren(h('.page-body', {}, message(t('page_error'), () => searchPage(query), 'errore')));
+    if (now === turn) box.replaceChildren(h('.page-body', {}, message(t('page_error'), () => searchPage(query), 'senza-connessione')));
   }
   if (now === turn) box.removeAttribute('aria-busy');
 }
@@ -674,7 +689,7 @@ async function openTitle(type, id) {
 
   let d;
   try { d = await titleDetails(type, id); } catch {
-    if (sheet.dataset.title === me) body.append(message(t('page_error'), () => openTitle(type, id), 'errore'));
+    if (sheet.dataset.title === me) body.append(message(t('page_error'), () => openTitle(type, id), 'senza-connessione'));
     return;
   }
   if (sheet.dataset.title !== me || !sheet.open) return;
@@ -767,7 +782,7 @@ async function openSimilar(title) {
     try {
       const items = await similarTitles(title.type, title.id);
       if (!body.isConnected) return;
-      body.replaceChildren(items.length ? h('.grid', {}, items.map(x => posterCard(x, titleHref(x), { onclick: pick(x) }))) : message(t('no_similar'), null, 'nessun-risultato'));
+      body.replaceChildren(items.length ? h('.grid', {}, items.map(x => posterCard(x, titleHref(x), { onclick: pick(x) }))) : message(t('no_similar'), null, 'nessun-simile'));
       if (isTV()) focusOn(body.querySelector('a'));
     } catch { if (body.isConnected) body.replaceChildren(message(t('row_error'), load, 'errore')); }
   };
@@ -795,7 +810,7 @@ function episodesBlock(d, id, onChange) {
     try {
       const episodes = await seasonEpisodes(id, wanted);
       if (wanted !== season) return;
-      if (!episodes.length) { list.replaceChildren(h('li', {}, message(t('no_episodes'), null, 'nessun-risultato'))); return; }
+      if (!episodes.length) { list.replaceChildren(h('li', {}, message(t('no_episodes'), null, 'nessun-episodio'))); return; }
       const current = findInHistory('tv', id);
       list.replaceChildren(...episodes.map(ep => {
         const video = getVideo('tv', id, wanted, ep.episode_number);

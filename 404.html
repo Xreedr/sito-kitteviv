@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0f1c">
+  <meta name="robots" content="noindex">
+  <title>Questa pagina non c’è – Kitteviv</title>
+  <!-- Indirizzi con / iniziale: questa pagina può comparire a qualunque profondità. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Gabarito:wght@400..700&display=swap">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="icon" href="/img/favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="/img/icona.svg">
+  <style>
+    .lost { min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: var(--s4); padding: var(--s5) var(--lato); text-align: center; }
+    .lost img { width: min(440px, 100%); height: auto; margin-bottom: var(--s4); }
+    .lost h1 { font-size: var(--t-2xl); }
+    .lost p { color: var(--testo-spento); max-width: 44ch; }
+    .lost .btn { margin-top: var(--s3); }
+  </style>
+</head>
+<body>
+  <main class="lost">
+    <img src="/img/pagina-non-trovata.svg" alt="" width="440" height="180">
+    <h1 id="title">Questa pagina non c’è</h1>
+    <p id="text">L’indirizzo è sbagliato o la pagina è stata spostata.</p>
+    <a class="btn btn-main" id="home" href="/home.html">Vai al catalogo</a>
+  </main>
+  <script type="module">
+    import { t, getLang } from '/js/i18n.js';
+    document.documentElement.lang = getLang().slice(0, 2);
+    document.title = `${t('not_found')} – Kitteviv`;
+    for (const [id, name] of [['title', 'not_found'], ['text', 'not_found_text'], ['home', 'go_home']]) document.getElementById(id).textContent = t(name);
+  </script>
+</body>
+</html>

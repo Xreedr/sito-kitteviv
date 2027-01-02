@@ -42,11 +42,17 @@
 /* ── Menu fluttuanti: profilo e scelta della lista ── */
 .float {
   position: fixed; z-index: var(--z-menu); width: 280px; max-width: calc(100vw - 24px);
-  max-height: min(420px, calc(100dvh - 24px)); overflow-y: auto;
+  max-height: min(600px, calc(100dvh - 80px)); overflow-y: auto;
   padding: var(--s4); display: grid; gap: var(--s3);
   background: var(--superficie); border-radius: var(--r-l); box-shadow: var(--ombra-2);
 }
 .float-title { font: 400 var(--t-m)/var(--i-titoli) var(--font-titoli); overflow-wrap: anywhere; }
+/* Quattro per riga, anche dove manca gap: i margini li dà il pulsante. */
+.avatars { display: flex; flex-wrap: wrap; margin: 0 calc(-1 * var(--s1)); }
+.avatars button { width: 25%; padding: var(--s1); border-radius: var(--r-tondo); }
+.avatars .avatar { width: 100%; height: auto; }
+.avatars [aria-pressed='true'] .avatar { box-shadow: 0 0 0 3px var(--superficie), 0 0 0 6px var(--occhio); }
+.bar-row > .round > .avatar { width: 40px; height: 40px; }
 .float .field { color: var(--testo-spento); }
 .credit { max-width: 260px; color: var(--testo-spento); font-size: var(--t-xs); }
 .credit img { display: block; margin-bottom: 6px; }
