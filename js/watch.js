@@ -5,12 +5,14 @@ import { titleDetails, seasonEpisodes, nextEpisode, similarTitles, image } from 
 import {
   getVideo, saveVideo, setSeen, isFinished, playTarget, findInHistory, putInHistory, dropFromHistory, watchUrl, sync, syncSoon,
 } from './store.js';
-import { h, icon, brand, tail, setTail, clock, timeLeft, button, chapterName, chapterCuts, chapterButtons, markChapter, message, episodeRow, posterCard, rail, removeIn } from './ui.js';
+import { h, icon, brand, tail, setTail, clock, timeLeft, button, chapterName, chapterCuts, chapterButtons, markChapter, message, episodeRow, posterCard, rail, removeIn, toast, busy } from './ui.js';
 import { isTV, keyName } from './remote.js';
 import { playerBar } from './player-bar.js';
 import { castButton, listenForCast } from './cast.js';
 import { takeBack } from './tv-control.js';
 import { chapters, chapterAt, loadChapters } from './chapters.js';
+import { isCode, newRoom, oldRoom } from './together.js';
+import { avatarSrc } from './avatar.js';
 
 requireSession();
 
@@ -69,6 +71,7 @@ function startPlayer(from) {
     t: startAt, d: saved.d, startAt,
     armed: !startAt,      // finché il player non arriva al punto salvato, i suoi tempi non si salvano
     firstEvent: 0, savedAt: 0, finished: false, paused: false,
+    began: Date.now(), live: false, took: null, // quando il video scorre davvero, e dopo quanti secondi
   };
   oldWindow = frame && frame.contentWindow;
   stopCountdown();
@@ -129,10 +132,15 @@ addEventListener('message', ev => {
 });
 
 function onPlayer(event, time, duration) {
+  const was = play.paused;
   if (event === 'pause' || event === 'ended') play.paused = true;
   else if (event === 'play' || event === 'timeupdate') play.paused = false;
   const d = duration || play.d || ((episode || {}).runtime || (details || {}).runtime || 0) * 60;
   if (!d) return;
+  if (room && play.live && event !== 'ended') {
+    // Non tutti i salti arrivano come "seeked": si riconoscono anche dal minuto.
+    if (event === 'seeked' || Math.abs(time - play.t) > 4) room.changed('minute'); else if (was !== play.paused) room.changed('state');
+  }
   if (event === 'ended') { play.armed = true; update(d, d); store(); finish(); syncSoon(300); startCountdown(); return; }
 
   if (!play.armed) {
@@ -142,6 +150,7 @@ function onPlayer(event, time, duration) {
     else return;
   }
   if (time < 1) return;
+  if (!play.live && event === 'timeupdate') { play.live = true; play.took = (Date.now() - play.began) / 1000; }
   update(time, d);
   const now = Date.now();
   const important = event === 'pause' || event === 'seeked';
@@ -213,7 +222,8 @@ function pausePlayer() {
   play.paused = true;
   oldWindow = frame && frame.contentWindow;
   const picture = image((details || {}).backdrop_path, 'w1280');
-  holder.replaceChildren(h('.paused', {}, picture && h('img', { src: picture, alt: '' }), h('p', {}, t('paused'))));
+  holder.replaceChildren(h('.paused', {}, picture && h('img', { src: picture, alt: '' }), h('p', {}, t('paused')),
+    room && button(t('resume'), { look: 'main', iconName: 'play', onclick: () => player.toggle() })));
   drawProgress();
 }
 
@@ -221,10 +231,11 @@ const player = {
   chapters: () => parts(),
   chapter: x => chapterName(x, type),
   state: () => ({ t: 0, d: 0, ...play, ...(source && ((play || {}).heard || { t: 0, d: 0 })), ours: source === 0, next: Boolean(next), audio, name: [titleName(), type === 'tv' && t('ep_short', { s, e })].filter(Boolean).join(', ') }),
-  toggle: () => { if (play.paused) startPlayer(play.d && play.t >= play.d ? 0 : play.t); else pausePlayer(); },
+  toggle: () => { if (play.paused) startPlayer(play.d && play.t >= play.d ? 0 : play.t); else pausePlayer(); moved(); },
   seek: at => {
     if (play.paused) { play.t = at; play.armed = true; store(); drawProgress(); }
     else startPlayer(at);
+    moved();
   },
   next: () => goTo(next.s, next.e),
   audio: () => { audio = audio === 'it' ? 'en' : 'it'; if (!play.paused) startPlayer(play.t); },
@@ -247,6 +258,7 @@ if (bar) {
 
 // Partito sulla TV: qui il video si ferma, e il suo minuto non deve più coprire quello della TV.
 function movedToTV() {
+  leaveRoom();
   stopCountdown();
   play.armed = false;
   oldWindow = frame && frame.contentWindow;
@@ -286,6 +298,108 @@ function fromPhone(order) {
   }
 }
 
+// ── Guarda insieme ──
+
+let room = null;
+let together = null; // riquadro sotto la riga dei progressi
+const moved = () => { if (room) room.changed('minute'); };
+const address = (season, number) => watchUrl(type, id, season, number) + (room ? `&room=${room.code}` : '');
+
+const inRoom = {
+  state: () => play && { type, id, s: s || 0, e: e || 0, t: play.t, d: play.d, paused: play.paused, live: play.live, took: play.took },
+  follow: to => {
+    stopCountdown();
+    if (type === 'tv' && (to.s !== s || to.e !== e)) {
+      store();
+      history.replaceState(null, '', address(to.s, to.e));
+      from = to.t;
+      openEpisode();
+    } else if (!to.paused) { store(); startPlayer(to.t); }
+    if (to.paused) stopAt(to.t);
+  },
+};
+function stopAt(at) {
+  play.t = at;
+  play.armed = true;
+  pausePlayer();
+}
+
+const tellRoom = {
+  people: list => {
+    const names = list.map(x => `${x.key} ${x.avatar}`).join();
+    if (!together || together.names === names) return;
+    together.names = names;
+    together.people.replaceChildren(...list.map(x => h('li', {},
+      x.avatar ? h('img.avatar', { src: avatarSrc(x.avatar), alt: '', width: 36, height: 36 }) : h('span.avatar', {}, icon('user')), h('span', {}, x.name))));
+  },
+  did: (what, who) => toast(what === 'error' ? t('together_error') : t(`together_${what}`, { name: who })),
+  behind: seconds => {
+    if (!together) return;
+    together.late.hidden = !seconds;
+    if (seconds) together.late.firstChild.textContent = t(seconds > 0 ? 'together_behind' : 'together_ahead', { n: Math.abs(seconds) });
+  },
+};
+
+async function shareRoom() {
+  const url = new URL(address(s, e), location.href).href;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ title: document.title, url }).catch(() => {}); return; }
+  try { await navigator.clipboard.writeText(url); toast(t('together_copied')); }
+  catch (error) { prompt(t('together_copy'), url); }
+}
+
+function drawRoom() {
+  if (together) { together.box.remove(); together = null; }
+  if (!room) return;
+  const people = h('ul.together-people');
+  const late = h('p.together-late', { hidden: true }, h('span'), button(t('together_align'), { onclick: () => room.align() }));
+  const box = h('section.together', { 'aria-label': t('together') },
+    h('h2', {}, t('together')), people, h('p.note', {}, t('together_note')), late,
+    h('.actions', {}, button(t('together_copy'), { look: 'main', onclick: shareRoom }),
+      button(t('together_leave'), { iconName: 'close', onclick: leaveRoom })));
+  together = { box, people, late, names: '' };
+  progress.after(box);
+}
+
+async function openRoom(ev) {
+  busy(ev.currentTarget, t('together'));
+  if (source) { source = 0; line = null; startPlayer(); } // le altre fonti non prendono comandi
+  const fresh = newRoom(inRoom, tellRoom);
+  try {
+    await fresh.create();
+    room = fresh;
+    history.replaceState(null, '', address(s, e));
+    drawRoom();
+  } catch (error) { fresh.leave(); toast(t('together_error')); }
+  drawInfo();
+}
+
+function leaveRoom() {
+  if (!room) return;
+  room.leave();
+  room = null;
+  history.replaceState(null, '', address(s, e));
+  drawRoom();
+  drawInfo();
+}
+
+// Arrivati dal link: si parte da dove sono gli altri.
+async function enterRoom(code) {
+  const old = oldRoom(code, inRoom, tellRoom);
+  let to = null;
+  try {
+    to = await old.join(type, id);
+    if (!to) toast(t('together_gone'));
+  } catch (error) { toast(t('together_error')); }
+  if (!to) { history.replaceState(null, '', location.pathname + location.search.replace(/&room=[^&]*/, '')); openEpisode(); return; }
+  room = old;
+  history.replaceState(null, '', address(to.s, to.e));
+  from = to.t;
+  openEpisode();
+  if (to.paused) stopAt(to.t);
+  drawRoom();
+  room.start();
+}
+
 // ── Riga dei progressi ──
 
 // Solo con VixSrc: con le altre fonti non ci si può spostare. Si ricalcolano se cambiano i dati o la durata.
@@ -311,7 +425,7 @@ function drawProgress() {
     if (line.row) line.row.remove();
     line.tail.querySelectorAll('.cut').forEach(x => x.remove());
     line.list = list;
-    line.row = list.length ? chapterButtons(list, type, at => { store(); startPlayer(at); }) : null;
+    line.row = list.length ? chapterButtons(list, type, at => { store(); startPlayer(at); moved(); }) : null;
     if (line.row) { line.tail.lastChild.before(...chapterCuts(list)); line.note.before(line.row); }
   }
   if (line.row) markChapter(line.row, list, chapterAt(list, play.t));
@@ -339,12 +453,13 @@ function drawInfo() {
     h('.actions', {},
       next && button(t('next_episode'), { look: 'main', iconName: 'next', href: watchUrl(type, id, next.s, next.e), onclick: ev => inPlace(ev, next.s, next.e) }),
       castButton(() => { store(); return { type, id, s, e, source, d: play.d, name: player.state().name }; }, taken => { if (taken) movedToTV(); drawInfo(); }),
-      button(t('restart'), { iconName: 'restart', onclick: () => { store(); remember(); startPlayer(0); } }),
+      button(t('restart'), { iconName: 'restart', onclick: () => { store(); remember(); startPlayer(0); moved(); } }),
+      !room && !isTV() && button(t('together'), { iconName: 'user', onclick: openRoom }),
       button(t(video.seen ? 'mark_unseen' : 'mark_seen'), { iconName: video.seen ? 'close' : 'check', onclick: () => { setSeen(type, id, s, e, !video.seen); drawInfo(); drawEpisodes(); } }),
       button(t('details'), { iconName: 'down', href: `home.html#titolo/${type}/${id}` })),
     h('.sources', {}, h('span', { id: 'source-label' }, t('source')),
       h('div', { role: 'group', 'aria-labelledby': 'source-label', 'aria-describedby': 'source-note' }, SOURCES.map((_, i) => h('button', {
-        type: 'button', 'aria-pressed': String(i === source),
+        type: 'button', 'aria-pressed': String(i === source), disabled: Boolean(room && i),
         onclick: () => { if (i === source) return; store(); source = i; line = null; drawInfo(); startPlayer(); if (bar) { bar.reset(); bar.enter(); } },
       }, i ? t('source_n', { n: i + 1 }) : 'VixSrc'))),
       h('p.note', { id: 'source-note' }, t('sources_note'))),
@@ -414,8 +529,9 @@ function inPlace(ev, season, number) {
 
 function goTo(season, number) {
   store();
-  history.pushState(null, '', watchUrl('tv', id, season, number));
+  history.pushState(null, '', address(season, number));
   openEpisode();
+  moved();
   scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -461,10 +577,13 @@ async function loadInfo() {
 
 el('top').append(h('a.back', { href: 'home.html' }, icon('left'), t('back')), brand('home.html'));
 document.documentElement.lang = getLang().slice(0, 2);
-addEventListener('popstate', () => { store(); openEpisode(); });
+addEventListener('popstate', () => { store(); openEpisode(); moved(); });
 addEventListener('pagehide', store);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { store(); sync(); } });
 
+const roomCode = params.get('room');
+const begin = () => (isCode(roomCode) && !isTV() ? enterRoom(roomCode) : openEpisode());
+
 // Si aspetta un attimo il cloud: il punto più recente può venire da un altro dispositivo.
-Promise.race([sync(), new Promise(done => setTimeout(done, 1500))]).then(openEpisode, openEpisode);
+Promise.race([sync(), new Promise(done => setTimeout(done, 1500))]).then(begin, begin);
 listenForCast({ state: () => { if (!play) return null; const { t: at, d, paused, ours, next: more, name } = player.state(); return { type, id: Number(id), s: s || 0, e: e || 0, name, t: at, d, paused, ours, next: more }; }, order: fromPhone });

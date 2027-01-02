@@ -79,6 +79,12 @@ export async function update(collection, id, change) {
   });
 }
 
+// Aggiunge o cambia solo i campi dati, senza toccare gli altri. make riceve il segnaposto per l'ora del server.
+export async function merge(collection, id, make) {
+  const { store, db } = await connectAsUser();
+  await store.setDoc(store.doc(db, collection, id), make(store.serverTimestamp()), { merge: true });
+}
+
 export async function save(collection, id, data) {
   const { store, db } = await connectAsUser();
   await store.setDoc(store.doc(db, collection, id), data);

@@ -9,9 +9,23 @@ service cloud.firestore {
         && request.auth.token.email == name + '@mystreamkitteviv.firebaseapp.com';
     }
 
+    function isMember() {
+      return request.auth != null
+        && request.auth.token.email.matches('.+@mystreamkitteviv[.]firebaseapp[.]com');
+    }
+
     // Ognuno vede e modifica solo i propri dati.
     match /history/{name} { allow read, write: if isOwner(name); }
     match /playlists/{name} { allow read, write: if isOwner(name); }
+
+    // "Guarda insieme": entra chi ha un utente e il codice della stanza. L'elenco delle stanze non si può leggere.
+    match /rooms/{code} {
+      allow get: if isMember();
+      allow create, update: if isMember()
+        && code.matches('^[a-z0-9]{12}$')
+        && request.resource.data.keys().hasOnly(['now', 'people'])
+        && request.resource.data.get('people', {}).size() <= 500;
+    }
 
     // Tutto il resto è chiuso, compresa la vecchia raccolta "users" con le password.
   }

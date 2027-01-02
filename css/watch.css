@@ -30,7 +30,8 @@ body { background: var(--notte-fondo); }
 .player-hint span { color: var(--testo-spento); }
 .paused { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-content: center; background: var(--notte); font: 400 var(--t-2xl)/var(--i-titoli) var(--font-titoli); }
 .paused img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: .3; }
-.paused p { position: relative; }
+.paused p { position: relative; text-align: center; }
+.paused .btn { position: relative; margin-top: var(--s4); font-family: var(--font-testo); }
 
 /* Il video è passato alla TV */
 .on-tv { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s4); padding: var(--s4); background: var(--notte); text-align: center; }
@@ -44,6 +45,17 @@ body { background: var(--notte-fondo); }
 .up-next .actions { margin: 0; }
 
 .progress { margin-top: var(--s7); }
+
+/* Guarda insieme: chi c'è, sotto la riga dei progressi */
+.together { margin-top: var(--s5); padding: var(--s4); background: var(--superficie); border-radius: var(--r-l); }
+.together h2 { font-size: var(--t-l); }
+.together .actions { margin: var(--s4) 0 0; }
+.together-people { display: flex; flex-wrap: wrap; margin: var(--s3) 0; }
+.together-people li { display: flex; align-items: center; margin: 0 var(--s4) var(--s2) 0; overflow-wrap: anywhere; }
+.together-people .avatar { flex: none; width: 36px; height: 36px; margin-right: var(--s2); }
+.together-people span.avatar { display: grid; place-content: center; background: var(--superficie-chiara); }
+.together-late { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: var(--s3); }
+.together-late[hidden] { display: none; }
 .progress:empty { margin-top: var(--s5); }
 .times { display: flex; justify-content: space-between; gap: var(--s4); margin-top: var(--s3); font-weight: 500; font-variant-numeric: tabular-nums; }
 .note { margin-top: var(--s1); color: var(--testo-spento); max-width: 70ch; }
